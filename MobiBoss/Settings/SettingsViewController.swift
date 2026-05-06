@@ -97,7 +97,7 @@ extension SettingsViewController: UITableViewDelegate, UITableViewDataSource{
         else if indexPath.item == 3 {
             
             let appURL = "https://apps.apple.com/app/id45434342" // Replace YOUR_APP_ID
-               let shareText = "Check out this amazing app: MobiBoss! Download here: \(appURL)"
+               let shareText = "Check out this amazing app: MosamPOS! Download here: \(appURL)"
                
                let activityVC = UIActivityViewController(activityItems: [shareText], applicationActivities: nil)
                

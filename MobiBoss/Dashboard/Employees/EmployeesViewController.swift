@@ -26,6 +26,10 @@ class EmployeesViewController: UIViewController, UITableViewDelegate, UITableVie
         roundCorner(button: addbtn)
         self.nodataImage.isHidden = true
         // Start listening for data
+       
+    }
+    
+    override func viewWillAppear(_ animated: Bool) {
         fetchEmployeesRealtime()
     }
 

@@ -8,6 +8,7 @@
 import UIKit
 import FirebaseAuth
 import NVActivityIndicatorView
+import FirebaseFirestoreInternal
 
 class LoginViewController: UIViewController {
 
@@ -26,24 +27,50 @@ class LoginViewController: UIViewController {
 
         }
 
-        @IBAction func loginTapped(_ sender: Any) {
-            guard let email = emailTf.text, !email.isEmpty,
-                  let password = passwordTf.text, !password.isEmpty else {
-                showAlert(title: "Error", message: "Please enter email and password")
+    @IBAction func loginTapped(_ sender: Any) {
+        guard let email = emailTf.text, !email.isEmpty,
+              let password = passwordTf.text, !password.isEmpty else {
+            showAlert(title: "Error", message: "Please enter email and password")
+            return
+        }
+
+        startAnimating(view: activityIndicator)
+        Auth.auth().signIn(withEmail: email, password: password) { result, error in
+            stopAnimating(view: self.activityIndicator) // Stop indicator immediately
+
+            if let err = error {
+                self.showAlert(title: "Login Failed", message: err.localizedDescription)
                 return
             }
 
-            startAnimating(view: activityIndicator)
-            Auth.auth().signIn(withEmail: email, password: password) { result, error in
+            guard let user = result?.user else { return }
+
+            // 1. Fetch user document from Firestore
+            let db = Firestore.firestore()
+            db.collection("Users").document(user.uid).getDocument { snapshot, error in
                 if let err = error {
-                    stopAnimating(view: self.activityIndicator)
-                    self.showAlert(title: "Login Failed", message: err.localizedDescription)
+                    self.showAlert(title: "Error", message: err.localizedDescription)
                     return
                 }
-                stopAnimating(view: self.activityIndicator)
-                self.navigateToDashboard()
+
+                // 2. Check if "isApproved" is true
+                if let data = snapshot?.data(), let approved = data["isApproved"] as? Bool {
+                    if approved {
+                        // Approved → proceed to dashboard
+                        self.navigateToDashboard()
+                    } else {
+                        // Not approved → log out user and show alert
+                        try? Auth.auth().signOut()
+                        self.showAlert(title: "Pending Approval", message: "Your account is not approved by the admin yet.")
+                    }
+                } else {
+                    // Fallback if field is missing
+                    try? Auth.auth().signOut()
+                    self.showAlert(title: "Error", message: "User data is invalid. Contact admin.")
+                }
             }
         }
+    }
 
         // Helper function to avoid repeating code
     func navigateToDashboard() {

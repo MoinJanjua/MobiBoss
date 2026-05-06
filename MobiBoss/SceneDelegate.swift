@@ -25,7 +25,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         
         // 2. Determine which screen to show
         if Auth.auth().currentUser != nil {
-            print("MobiBoss: Session active for \(Auth.auth().currentUser?.email ?? "User")")
+            print(" MosamPOS: Session active for \(Auth.auth().currentUser?.email ?? "User")")
             let dashboardVC = storyboard.instantiateViewController(withIdentifier: "DashboardViewController")
             window.rootViewController = dashboardVC
         } else {

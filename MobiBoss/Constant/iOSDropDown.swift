@@ -303,8 +303,8 @@ open class DropDown: UITextField {
         if height < (keyboardHeight + tableheightX) {
             y = pointToParent.y - tableheightX
         }
-        UIView.animate(withDuration: 0.2,
-                       delay: 0.1,
+        UIView.animate(withDuration: 0.01,
+                       delay: 0.01,
                        usingSpringWithDamping: 0.9,
                        initialSpringVelocity: 0.1,
                        options: .curveEaseInOut,
@@ -434,7 +434,7 @@ extension DropDown: UITableViewDelegate {
         selectedIndex = isSearchEnable ? (optionArray.firstIndex(of: selectedText) ?? currentIndex) : currentIndex // Correct Index For Searched Text
 
         tableView.cellForRow(at: indexPath)?.alpha = 0
-        UIView.animate(withDuration: 0.5,
+        UIView.animate(withDuration: 0.01,
                        animations: { () -> Void in
                            tableView.cellForRow(at: indexPath)?.alpha = 1.0
                            tableView.cellForRow(at: indexPath)?.backgroundColor = self.selectedRowColor

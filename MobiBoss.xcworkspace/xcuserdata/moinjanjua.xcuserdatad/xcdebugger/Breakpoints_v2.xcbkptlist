@@ -7,15 +7,15 @@
       <BreakpointProxy
          BreakpointExtensionID = "Xcode.Breakpoint.FileBreakpoint">
          <BreakpointContent
-            uuid = "D450ED2D-5920-4C9E-9F5C-3805149F5D0C"
+            uuid = "82163A00-88A5-419F-AA41-D8872050D040"
             shouldBeEnabled = "Yes"
             ignoreCount = "0"
             continueAfterRunningActions = "No"
-            filePath = "MobiBoss/Dashboard/Login/SignUpViewController.swift"
+            filePath = "MobiBoss/Dashboard/Login/LoginViewController.swift"
             startingColumnNumber = "9223372036854775807"
             endingColumnNumber = "9223372036854775807"
-            startingLineNumber = "86"
-            endingLineNumber = "86"
+            startingLineNumber = "68"
+            endingLineNumber = "68"
             landmarkName = "loginTapped(_:)"
             landmarkType = "7">
          </BreakpointContent>

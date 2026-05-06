@@ -30,7 +30,7 @@ struct RepairJob {
     let technicianId: String
     let partName: String
     let labourCost: Double
-    let partsCost: Double
+    var partsCost: Double
     let buyingCost: Double
     let totalBill: Double
     let employeeProfit: Double
@@ -77,6 +77,7 @@ struct PurchaseItem {
     let status: String
     let date: Date
     let shopName: String
+    let repairJobID: String?
 }
 
 
@@ -85,6 +86,8 @@ struct LocalProduct: Codable {
         let productName: String
         let partPrice: Double
         let shopName: String
+       let status: String
+    var originalShopName: String?
 }
 
 
@@ -93,4 +96,16 @@ struct ShopPayment {
     let amount: Double
     let date: Date
     let note: String
+    let totalOwedAtTime: Double  // NEW
+    let remainingBalance: Double // NEW
+}
+
+struct EmployeePayment {
+    let id: String
+    let amount: Double
+    let date: Date
+    let note: String
+    let employeeId: String
+    let totalOwedAtTime: Double  // NEW
+    let remainingBalance: Double // NEW
 }

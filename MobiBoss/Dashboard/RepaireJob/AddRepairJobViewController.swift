@@ -12,6 +12,7 @@ class AddRepairJobViewController: UIViewController {
     @IBOutlet weak var ProductNameTF: UITextField!
     @IBOutlet weak var partPriceTf: UITextField!
     @IBOutlet weak var shopNameDD: DropDown!
+    @IBOutlet weak var paidUnpaidStatus: DropDown!
     @IBOutlet weak var amountPaidTF: UITextField!
     @IBOutlet weak var EmployeshareTypeTF: UITextField!
     @IBOutlet weak var EmployeeShareAmountTf: UITextField!
@@ -24,14 +25,17 @@ class AddRepairJobViewController: UIViewController {
     @IBOutlet weak var labourCostpaidBtn: UIButton!
     @IBOutlet weak var labourCostunpaidBtn: UIButton!
     @IBOutlet weak var labourCostdeliverpaidBtn: UIButton!
-    @IBOutlet weak var productcostpaidBtn: UIButton!
-    @IBOutlet weak var productCostunpaidBtn: UIButton!
-    
     @IBOutlet weak var activityIndicator: NVActivityIndicatorView!
     @IBOutlet weak var productsTableView: UITableView!
     @IBOutlet weak var tVHeightConst: NSLayoutConstraint!
     
+    @IBOutlet weak var produclb: UILabel!
+    @IBOutlet weak var pricrlb: UILabel!
+    @IBOutlet weak var shoplb: UILabel!
+    @IBOutlet weak var titlepaidsatuslb: UILabel!
+    
     var localProducts: [LocalProduct] = []
+    var editingProductIndex: Int? = nil
     
     // MARK: - Variables
     var isManualEntry = false
@@ -47,7 +51,11 @@ class AddRepairJobViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         setupUIInitialState()
-       
+        self.paidUnpaidStatus.optionArray = ["Paid","Unpaid","Delivered"]
+        
+        self.paidUnpaidStatus.didSelect { (name, index, _) in
+            self.paidUnpaidStatus.text = name
+        }
         setupTableView()
     }
     
@@ -92,24 +100,36 @@ class AddRepairJobViewController: UIViewController {
         
     }
     
+    func hidetititleLb(isHidden:Bool)
+    {
+        produclb.isHidden = isHidden
+        pricrlb.isHidden = isHidden
+        shoplb.isHidden = isHidden
+        titlepaidsatuslb.isHidden = isHidden
+    }
+    
     func updateProductsHeight()
     {
         if localProducts.count == 0
         {
-            tVHeightConst.constant = 200
+            tVHeightConst.constant = 270
+            hidetititleLb(isHidden: true)
         }
         else if localProducts.count == 1
         {
-            tVHeightConst.constant = 260
+            tVHeightConst.constant = 350
+            hidetititleLb(isHidden: false)
         }
         else if localProducts.count == 2
         {
-            tVHeightConst.constant = 320
+            tVHeightConst.constant = 410
+            hidetititleLb(isHidden: false)
         }
         
         else if localProducts.count == 3
         {
-            tVHeightConst.constant = 380
+            tVHeightConst.constant = 470
+            hidetititleLb(isHidden: false)
         }
     }
     
@@ -143,7 +163,7 @@ class AddRepairJobViewController: UIViewController {
                     } else {
                         let emp = self.employeesList[index - 1]
                         self.selectedTechnicianId = emp.id
-                        self.EmployeshareTypeTF.text = emp.category
+                        self.EmployeshareTypeTF.text = emp.category // This will now be "Fixed Monthly Salary"
                         self.EmployeeShareAmountTf.text = emp.shareValue
                     }
                 }
@@ -180,13 +200,6 @@ class AddRepairJobViewController: UIViewController {
         labourCostdeliverpaidBtn.backgroundColor = .black
     }
     
-    func resetProductButtons() {
-        productcostpaidBtn.backgroundColor = .black
-        productCostunpaidBtn.backgroundColor = .black
-    }
-    
-    
-    // MARK: - Core Calculations & Saving
     // MARK: - Core Calculations & Saving
         @IBAction func saveJobTapped(_ sender: Any) {
             guard let ownerID = Auth.auth().currentUser?.uid,
@@ -206,14 +219,18 @@ class AddRepairJobViewController: UIViewController {
             let total_Profit = amountpaid - totalPartsCost
             
             var employeeEarnings = 0.0
-            if technician != "Owner" {
+            if technician != "Owner" && EmployeshareTypeTF.text != "Fixed Monthly Salary" {
+                
                 if EmployeshareTypeTF.text == "Percentage (Profit Share)" {
                     employeeEarnings = (total_Profit * shareValueInput) / 100.0
-                } else {
+                } else if EmployeshareTypeTF.text == "Job Based (Fixed)" {
+                    // Only give earnings if it is a per-job fixed rate
                     employeeEarnings = shareValueInput
                 }
+            } else {
+                // If Monthly Salary or Owner, earnings for this specific job is 0
+                employeeEarnings = 0.0
             }
-            
             var allPartsUsed = localProducts.map { $0.productName }.joined(separator: ", ")
             let ownerLabourShare = total_Profit - employeeEarnings
             let selectedShopName = shopNameDD.text ?? "General"
@@ -245,21 +262,21 @@ class AddRepairJobViewController: UIViewController {
             
             // 3. Save to RepairJobs
             if let jobID = jobToEdit?.id {
-                // EDITING EXISTING JOB
+                let originalShopName = jobToEdit?.shopName ?? "" // Keep track of the old shop
+                
                 db.collection("RepairJobs").document(jobID).setData(jobData, merge: true)
+                self.syncEmployeeEarningsRecord(jobID: jobID, technicianId: self.selectedTechnicianId, technicianName: technician, amount: employeeEarnings, date: self.datePicker.date)
                 
                 for product in localProducts {
                     if product.id == nil {
-                        // This is a NEW part added during edit mode
-                        updateShopDetails(shopName: product.shopName,
-                                          itemName: product.productName,
-                                          cost: product.partPrice,
-                                          ownerID: ownerID,
-                                          jobID: jobID)
+                        // New part added during edit
+                        self.updateShopDetails(product: product, ownerID: ownerID, jobID: jobID)
                     } else {
-                        // This part already exists.
-                        // Optional: Update the status (paid/unpaid) if it changed
-                        updateExistingPartStatus(partID: product.id!, shopName: product.shopName, ownerID: ownerID)
+                        // Existing part: Check for shop changes or status updates
+                        self.updateExistingPart(product: product,
+                                                originalShopName: product.originalShopName ?? product.shopName,
+                                                ownerID: ownerID,
+                                                jobID: jobID)
                     }
                 }
             }
@@ -275,12 +292,11 @@ class AddRepairJobViewController: UIViewController {
                         print("Error saving job: \(error.localizedDescription)")
                     } else {
                         // 3. Save the parts using the newJobID
+                        self.syncEmployeeEarningsRecord(jobID: newJobID, technicianId: self.selectedTechnicianId, technicianName: technician, amount: employeeEarnings, date: self.datePicker.date)
                         for product in self.localProducts {
-                            self.updateShopDetails(shopName: product.shopName,
-                                                   itemName: product.productName,
-                                                   cost: product.partPrice,
-                                                   ownerID: ownerID,
-                                                   jobID: newJobID)
+                            self.updateShopDetails(product: product,
+                                                       ownerID: ownerID,
+                                                       jobID: newJobID)
                         }
                     }
                     self.localProducts.removeAll()
@@ -297,78 +313,88 @@ class AddRepairJobViewController: UIViewController {
         }
         
         // This adds a purchase record directly into your ShopDetails collection
-    private func updateShopDetails(shopName: String, itemName: String, cost: Double, ownerID: String,jobID: String) {
+    private func updateShopDetails(product: LocalProduct, ownerID: String, jobID: String) {
         let db = Firestore.firestore()
         
-        // 1. Find the specific shop document first
         db.collection("ShopDetails")
             .whereField("owner_id", isEqualTo: ownerID)
-            .whereField("shopName", isEqualTo: shopName)
+            .whereField("shopName", isEqualTo: product.shopName)
             .getDocuments { (snapshot, error) in
                 
-                if let error = error {
-                    print("Error finding shop: \(error.localizedDescription)")
-                    return
-                }
-                
-                // 2. Check if the shop exists
-                guard let shopDoc = snapshot?.documents.first else {
-                    print("Shop not found in database. Please ensure the shop is created first.")
-                    return
-                }
+                if let error = error { return }
+                guard let shopDoc = snapshot?.documents.first else { return }
                 
                 let shopRef = shopDoc.reference
                 
-                // 3. Prepare the Line Item data
                 let lineItem: [String: Any] = [
-                    "itemName": itemName,
-                    "itemCost": cost,
+                    "itemName": product.productName,
+                    "itemCost": product.partPrice,
                     "repairJobID": jobID,
-                    "status": self.productPaymentStatus, // "paid" or "unpaid"
+                    "shopName": product.shopName,
+                    "status": product.status, // <--- Using individual status
                     "type": "Repair Purchase",
                     "date": Timestamp(date: Date()),
                     "owner_id": ownerID
                 ]
                 
-                // 4. Add the purchase as a line item in a SUBCOLLECTION
-                shopRef.collection("Purchases").addDocument(data: lineItem) { error in
-                    if let error = error {
-                        print("Error adding line item: \(error.localizedDescription)")
-                    } else {
-                        print("Successfully added line item to \(shopName)")
-                    }
-                }
+                shopRef.collection("Purchases").addDocument(data: lineItem)
             }
     }
     
     
-    private func updateExistingPartStatus(partID: String, shopName: String, ownerID: String) {
-        // 1. Find the shop first
-        db.collection("ShopDetails")
-            .whereField("owner_id", isEqualTo: ownerID)
-            .whereField("shopName", isEqualTo: shopName)
-            .getDocuments { (snapshot, error) in
-                
-                guard let shopDoc = snapshot?.documents.first else {
-                    print("DEBUG: Could not find shop to update part status")
-                    return
-                }
-                
-                // 2. Update the specific purchase document
-                let partRef = shopDoc.reference.collection("Purchases").document(partID)
-                
-                partRef.updateData([
-                    "status": self.productPaymentStatus // Updates to match your UI selection
-                ]) { error in
-                    if let error = error {
-                        print("DEBUG: Error updating part status: \(error.localizedDescription)")
-                    } else {
-                        print("DEBUG: Successfully updated status for part: \(partID)")
+    private func updateExistingPart(product: LocalProduct, originalShopName: String, ownerID: String, jobID: String) {
+        // 1. If the shop name hasn't changed, just update the status/price
+        if product.shopName == originalShopName {
+            db.collection("ShopDetails").whereField("owner_id", isEqualTo: ownerID)
+                .whereField("shopName", isEqualTo: product.shopName).getDocuments { snapshot, _ in
+                    guard let shopDoc = snapshot?.documents.first else { return }
+                    if let partID = product.id {
+                        shopDoc.reference.collection("Purchases").document(partID).updateData([
+                            "status": product.status,
+                            "itemName": product.productName,
+                            "itemCost": product.partPrice
+                        ])
                     }
                 }
-            }
+        } else {
+            deletePartFromFirestore(partID: product.id ?? "", shopName: originalShopName, ownerID: ownerID)
+
+               // Create in new shop and capture the new ID
+               db.collection("ShopDetails")
+                   .whereField("owner_id", isEqualTo: ownerID)
+                   .whereField("shopName", isEqualTo: product.shopName)
+                   .getDocuments { [weak self] snapshot, _ in
+                       guard let self = self, let shopDoc = snapshot?.documents.first else { return }
+
+                       let lineItem: [String: Any] = [
+                           "itemName": product.productName,
+                           "itemCost": product.partPrice,
+                           "repairJobID": jobID,
+                           "shopName": product.shopName,
+                           "status": product.status,
+                           "type": "Repair Purchase",
+                           "date": Timestamp(date: Date()),
+                           "owner_id": ownerID
+                       ]
+
+                       var ref: DocumentReference? = nil
+                       ref = shopDoc.reference.collection("Purchases").addDocument(data: lineItem) { _ in
+                           // Sync the new ID + originalShopName back into localProducts
+                           if let newID = ref?.documentID,
+                              let idx = self.localProducts.firstIndex(where: { $0.id == product.id }) {
+                               self.localProducts[idx] = LocalProduct(
+                                   id: newID,
+                                   productName: product.productName,
+                                   partPrice: product.partPrice,
+                                   shopName: product.shopName,
+                                   status: product.status,
+                                   originalShopName: product.shopName   // reset baseline
+                               )
+                           }
+                       }
+                   }
+        }
     }
-    
     private func fetchPurchasedParts(for jobID: String) {
         print("DEBUG: Starting fetch for JobID: \(jobID)") // Check if this prints
         guard let ownerID = Auth.auth().currentUser?.uid else { return }
@@ -397,11 +423,14 @@ class AddRepairJobViewController: UIViewController {
 
                     self.localProducts = snapshot?.documents.compactMap { doc -> LocalProduct? in
                         let data = doc.data()
+                        let shop = data["shopName"] as? String ?? ""
                         return LocalProduct(
-                            id: doc.documentID, // <--- Capture the ID here!
+                            id: doc.documentID,
                             productName: data["itemName"] as? String ?? "",
                             partPrice: data["itemCost"] as? Double ?? 0.0,
-                            shopName: self.shopNameDD.text ?? ""
+                            shopName: shop,
+                            status: data["status"] as? String ?? "",
+                            originalShopName: shop // ← SET IT HERE (same value on load)
                         )
                     } ?? []
                     self.productsTableView.reloadData()
@@ -422,7 +451,7 @@ class AddRepairJobViewController: UIViewController {
         selectedTechnicianId = job.technicianId
         
         // 1. Clear array and fetch the REAL data from the Purchases collection
-        //self.localProducts.removeAll()
+        self.localProducts.removeAll()
         self.productsTableView.reloadData() // Clear UI immediately
         
         if !job.id.isEmpty {
@@ -447,14 +476,11 @@ class AddRepairJobViewController: UIViewController {
         labourPaymentStatus = labour
         productPaymentStatus = product
         resetLabourButtons()
-        resetProductButtons()
         
         if labour == "paid" { labourCostpaidBtn.backgroundColor = .systemGreen }
         else if labour == "unpaid" { labourCostunpaidBtn.backgroundColor = .systemGreen }
         else { labourCostdeliverpaidBtn.backgroundColor = .systemGreen }
-        
-        if product == "paid" { productcostpaidBtn.backgroundColor = .systemGreen }
-        else { productCostunpaidBtn.backgroundColor = .systemGreen }
+     
     }
     
     
@@ -467,13 +493,8 @@ class AddRepairJobViewController: UIViewController {
         else if sender == labourCostunpaidBtn { labourPaymentStatus = "unpaid" }
         else { labourPaymentStatus = "deliverpaid" }
     }
-    
-    @IBAction func productStatusTapped(_ sender: UIButton) {
-        resetProductButtons()
-        sender.backgroundColor = .systemGreen
-        productPaymentStatus = (sender == productcostpaidBtn) ? "paid" : "unpaid"
-    }
-    
+  
+
     @IBAction func backbtntapped(_ sender: Any) {
         self.dismiss(animated: true, completion: nil)
     }
@@ -524,33 +545,68 @@ extension AddRepairJobViewController:UITableViewDelegate, UITableViewDataSource 
             }
         }
 
-        @IBAction func AddproductTapped(_ sender: Any) {
-            guard let name = ProductNameTF.text, !name.isEmpty,
-                  let priceText = partPriceTf.text, let price = Double(priceText),
-                  let shop = shopNameDD.text, !shop.isEmpty else {
-                // Show alert: Fill all product fields
-                return
-            }
-
-            let newProduct = LocalProduct(productName: name, partPrice: price, shopName: shop)
-            localProducts.append(newProduct)
-            
-            saveToUserDefaults()
-            productsTableView.reloadData()
-            updateTotalCosts()
-            updateProductsHeight()
-            let totalPartsCost = localProducts.reduce(0) { $0 + $1.partPrice }
-            totalProductPrice.text = "PKR \(totalPartsCost)"
-            // Clear fields for next entry
-            ProductNameTF.text = ""
-            partPriceTf.text = ""
+    @IBAction func AddproductTapped(_ sender: Any) {
+        guard let name = ProductNameTF.text, !name.isEmpty,
+              let priceText = partPriceTf.text, let price = Double(priceText),
+              let shop = shopNameDD.text, !shop.isEmpty,
+              let status = paidUnpaidStatus.text, !status.isEmpty else {
+            showAlert(title: "Error!", message: "Please fill all product fields including Payment Status")
+            return
         }
+        
+        if let index = editingProductIndex {
+            // --- UPDATING AN EXISTING SELECTION ---
+            let existing = localProducts[index]
+            let preservedOriginalShop = existing.originalShopName ?? existing.shopName  // keep the ORIGINAL shop
+
+            localProducts[index] = LocalProduct(
+                id: existing.id,
+                productName: name,
+                partPrice: price,
+                shopName: shop,
+                status: status,
+                originalShopName: preservedOriginalShop   // ← KEY FIX
+            )
+            editingProductIndex = nil
+        } else {
+            // --- ADDING NEW ---
+            if let existingIndex = localProducts.firstIndex(where: { $0.productName == name && $0.shopName == shop }) {
+                let existing = localProducts[existingIndex]
+                let preservedOriginalShop = existing.originalShopName ?? existing.shopName
+
+                localProducts[existingIndex] = LocalProduct(
+                    id: existing.id,
+                    productName: name,
+                    partPrice: price,
+                    shopName: shop,
+                    status: status,
+                    originalShopName: preservedOriginalShop   // ← KEY FIX
+                )
+            } else {
+                let newProduct = LocalProduct(productName: name, partPrice: price, shopName: shop, status: status)
+                localProducts.append(newProduct)
+            }
+        }
+
+        saveToUserDefaults()
+        productsTableView.reloadData()
+        updateTotalCosts()
+        updateProductsHeight()
+        let totalPartsCost = localProducts.reduce(0) { $0 + $1.partPrice }
+        totalProductPrice.text = "PKR \(totalPartsCost)"
+        // Clear fields
+        ProductNameTF.text = ""
+        partPriceTf.text = ""
+        // Reset button title back to default
+        self.submitBtn.setTitle("Add Product", for: .normal)
+    }
         
         // Helper to sum up all local parts to update the profit label
         private func updateTotalCosts() {
             let totalPartsCost = localProducts.reduce(0) { $0 + $1.partPrice }
             let amountPaid = Double(amountPaidTF.text ?? "0") ?? 0.0
             totalProfit.text = "Total Profit: PKR \(amountPaid - totalPartsCost)"
+            totalProductPrice.text = "PKR \(totalPartsCost)"
         }
     
     
@@ -566,6 +622,7 @@ extension AddRepairJobViewController:UITableViewDelegate, UITableViewDataSource 
             cell.ProductNamelb?.text = item.productName
             cell.shopNamelb?.text =  item.shopName
             cell.partPricelb.text = "PKR \n\(item.partPrice)"
+            cell.statuslb.text = item.status
             return cell
         }
         
@@ -586,6 +643,41 @@ extension AddRepairJobViewController:UITableViewDelegate, UITableViewDataSource 
         }
     }
     
+    
+    func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {
+        
+        // Edit Action
+        let editAction = UIContextualAction(style: .normal, title: "Edit") { [weak self] (action, view, completionHandler) in
+            guard let self = self else { return }
+            
+            let product = self.localProducts[indexPath.row]
+            
+            // 1. Fill the text fields with existing data
+            self.ProductNameTF.text = product.productName
+            self.partPriceTf.text = "\(product.partPrice)"
+            self.shopNameDD.text = product.shopName
+            self.paidUnpaidStatus.text = product.status
+            
+            // 2. Set the tracking index and change button title
+            self.editingProductIndex = indexPath.row
+            self.submitBtn.setTitle("Update Product", for: .normal) // Change visual cue
+            
+            // Scroll to top or focus on text field so user knows they are editing
+            self.ProductNameTF.becomeFirstResponder()
+            
+            completionHandler(true)
+        }
+        editAction.backgroundColor = .systemBlue
+        
+        // Delete Action (keep your existing logic)
+        let deleteAction = UIContextualAction(style: .destructive, title: "Delete") { [weak self] (action, view, completionHandler) in
+            self?.tableView(tableView, commit: .delete, forRowAt: indexPath)
+            completionHandler(true)
+        }
+        
+        return UISwipeActionsConfiguration(actions: [deleteAction, editAction])
+    }
+    
     private func deletePartFromFirestore(partID: String, shopName: String, ownerID: String) {
         db.collection("ShopDetails")
             .whereField("owner_id", isEqualTo: ownerID)
@@ -598,5 +690,65 @@ extension AddRepairJobViewController:UITableViewDelegate, UITableViewDataSource 
     
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         60
+    }
+}
+
+
+
+//Employee Record update
+extension AddRepairJobViewController
+{
+    
+    private func syncEmployeeEarningsRecord(jobID: String, technicianId: String, technicianName: String, amount: Double, date: Date, isDeletion: Bool = false) {
+        guard technicianId != "OWNER",
+              EmployeshareTypeTF.text != "Fixed Monthly Salary",
+              let ownerID = Auth.auth().currentUser?.uid else { return }
+
+        let earningsRef = db.collection("EmployeePayments")
+        
+        // 1. Remove any old records for this specific job to avoid duplicates on update
+        earningsRef.whereField("repairJobID", isEqualTo: jobID).getDocuments { (snapshot, error) in
+            let group = DispatchGroup()
+            snapshot?.documents.forEach { doc in
+                group.enter()
+                doc.reference.delete { _ in group.leave() }
+            }
+            
+            group.notify(queue: .main) {
+                if isDeletion || amount == 0 { return }
+
+                // 2. Fetch ALL previous payments/earnings for this employee to calculate the running balance
+                earningsRef.whereField("employeeId", isEqualTo: technicianId)
+                    .whereField("owner_id", isEqualTo: ownerID)
+                    .order(by: "date", descending: false) // Get them in chronological order
+                    .getDocuments { (paySnapshot, _) in
+                        
+                        // Calculate the "Running Total" (Sum of all amountPaid)
+                        // In your system: Positive = Advance Given, Negative = Earnings/Debt Reduction
+                        let totalHistoryBalance = paySnapshot?.documents.compactMap {
+                            $0.data()["amountPaid"] as? Double
+                        }.reduce(0, +) ?? 0.0
+                        
+                        // The "Amount Owed" at this exact moment is the total history balance
+                        let amountOwedBeforeThisJob = totalHistoryBalance
+                        let newBalanceAfterThisJob = amountOwedBeforeThisJob - amount
+                        
+                        let newRecord: [String: Any] = [
+                            "owner_id": ownerID,
+                            "employeeId": technicianId,
+                            "employeeName": technicianName,
+                            "amountPaid": -amount, // The 'payment' is the work done (reduces what owner owes)
+                            "repairJobID": jobID,
+                            "note": "Earned from Job: \(self.deviceNameTf.text ?? "Device")",
+                            "date": Timestamp(date: date),
+                            "type": "Earnings",
+                            "totalOwedAtTime": amountOwedBeforeThisJob, // This is your "PKR 500" in the screenshot
+                            "remainingBalance": newBalanceAfterThisJob // This is the final result
+                        ]
+                        
+                        earningsRef.addDocument(data: newRecord)
+                    }
+            }
+        }
     }
 }

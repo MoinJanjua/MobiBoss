@@ -20,9 +20,6 @@ class AboutUSViewController: UIViewController {
         feedbackTV.clipsToBounds = true
         feedbackTV.backgroundColor = .black
         addDropShadow(to: userimg)
-        feedbackTV.textAlignment = .right
-        feedbackTV.semanticContentAttribute = .forceRightToLeft
-        feedbackTV.isEditable = false
         feedbackTV.isScrollEnabled = true
         // Do any additional setup after loading the view.
     }

@@ -18,6 +18,7 @@ class ReportsViewController: UIViewController, UITableViewDelegate, UITableViewD
     @IBOutlet weak var ShopeProfit: UILabel!
     @IBOutlet weak var tableView: UITableView!
     @IBOutlet weak var nodataImage: UIImageView!
+    @IBOutlet weak var payLumsumbtnHeight: NSLayoutConstraint!
 
     let db = Firestore.firestore()
     var employeesList: [Employee] = []
@@ -34,6 +35,7 @@ class ReportsViewController: UIViewController, UITableViewDelegate, UITableViewD
         setupTable()
         setupDatePickers()
         fetchEmployees()
+        payLumsumbtnHeight.constant = 0
     }
 
     // MARK: - Setup UI
@@ -101,23 +103,65 @@ class ReportsViewController: UIViewController, UITableViewDelegate, UITableViewD
 
     // MARK: - Data Fetching
     func fetchEmployees() {
-        guard let ownerID = Auth.auth().currentUser?.uid else { return }
-        db.collection("Employees").whereField("owner_id", isEqualTo: ownerID).getDocuments { (snapshot, _) in
-            if let docs = snapshot?.documents {
+        guard let ownerID = Auth.auth().currentUser?.uid else {
+            print("DEBUG: No User ID found yet")
+            return
+        }
+        
+        // Use addSnapshotListener instead of getDocuments
+        db.collection("Employees")
+            .whereField("owner_id", isEqualTo: ownerID)
+            .addSnapshotListener { [weak self] (snapshot, error) in
+                guard let self = self else { return }
+                
+                if let err = error {
+                    print("DEBUG: Error fetching employees: \(err.localizedDescription)")
+                    return
+                }
+                
+                guard let docs = snapshot?.documents else { return }
+                
+                // Map documents to Employee objects
                 self.employeesList = docs.compactMap { doc -> Employee? in
                     let data = doc.data()
-                    return Employee(id: doc.documentID, name: data["name"] as? String ?? "", category: "", shareValue: "", contact: "", joinDate: Date())
+                    return Employee(id: doc.documentID,
+                                    name: data["name"] as? String ?? "",
+                                    category: "",
+                                    shareValue: "",
+                                    contact: "",
+                                    joinDate: Date())
                 }
-                self.SelelctEmployeeDD.optionArray = self.employeesList.map { $0.name }
-                self.SelelctEmployeeDD.didSelect { (name, index, id) in
-                    self.SelelctEmployeeDD.text = name
-                    self.selectedTechnicianId = self.employeesList[index].id
-                    self.fetchReportData()
+                
+                // Update DropDown on main thread
+                DispatchQueue.main.async {
+                    var names = ["All"]
+                    names.append(contentsOf: self.employeesList.map { $0.name })
+                    
+                    self.SelelctEmployeeDD.optionArray = names
+                    
+                    // Set the selection logic ONCE
+                    self.SelelctEmployeeDD.didSelect { [weak self] (name, index, id) in
+                        guard let self = self else { return }
+                        self.SelelctEmployeeDD.text = name
+                        
+                        if name == "All" {
+                            self.selectedTechnicianId = "all"
+                            self.payLumsumbtnHeight.constant = 0
+                        } else {
+                            // Check bounds to prevent crash if list changed
+                            if index > 0 && (index - 1) < self.employeesList.count {
+                                self.selectedTechnicianId = self.employeesList[index - 1].id
+                                self.payLumsumbtnHeight.constant = 35
+                            }
+                        }
+                        self.fetchReportData()
+                    }
+                    
+                    print("DEBUG: Successfully fetched \(self.employeesList.count) employees")
                 }
             }
-        }
     }
-
+    
     
     func fetchReportData() {
         guard let ownerID = Auth.auth().currentUser?.uid else { return }
@@ -125,15 +169,20 @@ class ReportsViewController: UIViewController, UITableViewDelegate, UITableViewD
         let selectedName = SelelctEmployeeDD.text ?? ""
         if selectedName.isEmpty { return }
 
-        let startTimestamp = Timestamp(date: fromDatePicker.date)
-        let endTimestamp = Timestamp(date: toDatePicker.date.addingTimeInterval(86400))
+        // Use start and end of day for precise filtering
+        let startTimestamp = Timestamp(date: Calendar.current.startOfDay(for: fromDatePicker.date))
+        let endDay = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: toDatePicker.date))!
+        let endTimestamp = Timestamp(date: endDay)
 
         var query = db.collection("RepairJobs")
             .whereField("owner_id", isEqualTo: ownerID)
             .whereField("date", isGreaterThanOrEqualTo: startTimestamp)
-            .whereField("date", isLessThanOrEqualTo: endTimestamp)
+            .whereField("date", isLessThan: endTimestamp)
         
-        query = query.whereField("technicianName", isEqualTo: selectedName)
+        // --- CONDITIONAL FILTER ---
+        if selectedName != "All" {
+            query = query.whereField("technicianName", isEqualTo: selectedName)
+        }
 
         query.getDocuments { (snapshot, error) in
             if let err = error {
@@ -144,7 +193,7 @@ class ReportsViewController: UIViewController, UITableViewDelegate, UITableViewD
             var totalEmpProfit = 0.0
             var totalShopProfit = 0.0
 
-            guard let documents = snapshot?.documents else {
+            guard let documents = snapshot?.documents, !documents.isEmpty else {
                 self.filteredJobs = []
                 self.updateUI(totalEmp: 0, totalShop: 0)
                 return
@@ -153,21 +202,16 @@ class ReportsViewController: UIViewController, UITableViewDelegate, UITableViewD
             self.filteredJobs = documents.compactMap { doc -> RepairJob? in
                 let data = doc.data()
                 
-                // 1. Extract raw values
                 let rawEmpProf = data["employeeProfit"] as? Double ?? 0.0
                 let shopProf = data["totalProfitCost"] as? Double ?? 0.0
                 let labStatus = data["labourPaymentStatus"] as? String ?? "unpaid"
                 
-                // 2. LOGIC: If labour is not paid, employee gets 0 for this specific job in the report
+                // Logic: Profit only counts toward "Total Earned" if it's marked as paid
                 let actualEmpProfForReport = (labStatus.lowercased() == "paid") ? rawEmpProf : 0.0
                 
-                // 3. Accumulate totals using the conditional value
                 totalEmpProfit += actualEmpProfForReport
                 totalShopProfit += shopProf
                 
-                // 4. Return the Job object
-                // Note: We keep the original employeeProfit in the struct so the
-                // Detail view can still show what they *will* earn once paid.
                 return RepairJob(
                     id: doc.documentID,
                     customerName: data["customerName"] as? String ?? "",
@@ -179,7 +223,7 @@ class ReportsViewController: UIViewController, UITableViewDelegate, UITableViewD
                     partsCost: data["partsCost"] as? Double ?? 0.0,
                     buyingCost: data["buyingCost"] as? Double ?? 0.0,
                     totalBill: data["totalBill"] as? Double ?? 0.0,
-                    employeeProfit: actualEmpProfForReport, // Show 0 in table if unpaid
+                    employeeProfit: actualEmpProfForReport,
                     totalProfitCost: shopProf,
                     status: data["status"] as? String ?? "",
                     date: (data["date"] as? Timestamp)?.dateValue() ?? Date(),
@@ -188,11 +232,12 @@ class ReportsViewController: UIViewController, UITableViewDelegate, UITableViewD
                     labourPaymentStatus: labStatus,
                     productPaymentStatus: data["productPaymentStatus"] as? String ?? "",
                     shopName: data["shopName"] as? String ?? "NA",
-                    originalShareValue:   data["originalShareValue"] as? Double ?? 0.0
-                    
+                    originalShareValue: data["originalShareValue"] as? Double ?? 0.0
                 )
             }
 
+            // Sort by date (newest first)
+            self.filteredJobs.sort { $0.date > $1.date }
             self.updateUI(totalEmp: totalEmpProfit, totalShop: totalShopProfit)
         }
     }
@@ -246,4 +291,34 @@ class ReportsViewController: UIViewController, UITableViewDelegate, UITableViewD
     @IBAction func backbtntapped(_ sender: Any) {
         self.dismiss(animated: true, completion: nil)
     }
-}
+    
+    @IBAction func PaylumSumbtntapped(_ sender: Any) {
+        // 1. Validation: Ensure a specific employee is selected
+        guard !selectedTechnicianId.isEmpty, selectedTechnicianId != "all" else {
+            let alert = UIAlertController(title: "Selection Required", message: "Please select a specific employee to process a payment.", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "OK", style: .default))
+            present(alert, animated: true)
+            return
+        }
+
+        // 2. Find the full Employee object from your list
+        guard let employeeToPay = employeesList.first(where: { $0.id == selectedTechnicianId }) else { return }
+
+        // 3. Navigate to EmployeesDetailsViewController
+        let storyBoard = UIStoryboard(name: "Main", bundle: nil)
+        if let payVC = storyBoard.instantiateViewController(withIdentifier: "EmployeesDetailsViewController") as? EmployeesDetailsViewController {
+            
+            // Pass the employee object
+            payVC.selectedEmployee = employeeToPay
+            
+            payVC.modalTransitionStyle = .crossDissolve
+            payVC.modalPresentationStyle = .fullScreen
+            
+            self.present(payVC, animated: true) {
+                // Optional: Automatically open the pay view when the screen appears
+                payVC.payViewBtnTapped(self)
+            }
+        }
+    }}
+
+

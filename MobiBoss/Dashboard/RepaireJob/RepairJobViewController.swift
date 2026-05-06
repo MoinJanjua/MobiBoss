@@ -32,6 +32,12 @@ class RepairJobViewController: UIViewController, UITableViewDelegate, UITableVie
     let empDropDown = DropDown()
     var employees: [String] = ["All Employees"] // Default option
     var selectedEmployee: String = "All Employees"
+    
+    
+    var lastDocument: DocumentSnapshot? = nil
+    var isFetching = false
+    var hasMoreData = true
+    let pageSize = 100
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -44,7 +50,7 @@ class RepairJobViewController: UIViewController, UITableViewDelegate, UITableVie
         }
         segmentedCtrl.addTarget(self, action: #selector(segmentChanged), for: .valueChanged)
         setupDatePickers()
-        setDefaultDates()
+       // setDefaultDates()
         setupEmployeeDropDown()
         fetchEmployees() // Fetch list of technicians from DB
         
@@ -54,7 +60,7 @@ class RepairJobViewController: UIViewController, UITableViewDelegate, UITableVie
     
     
     @objc func segmentChanged() {
-        startListeningForJobs()
+        resetAndFetch()
     }
 
     // MARK: - Date Setup
@@ -149,70 +155,97 @@ class RepairJobViewController: UIViewController, UITableViewDelegate, UITableVie
         }
     }
     
-    
     func startListeningForJobs() {
+        resetAndFetch()
+    }
+
+    private func resetAndFetch() {
+        repairJobs.removeAll()
+        lastDocument = nil
+        hasMoreData = true
+        tv.reloadData()
+        fetchJobs()
+    }
+    
+    func fetchJobs() {
+        // CRITICAL: Stop if we are already fetching OR if there is no more data to get
+        guard !isFetching && hasMoreData else { return }
         guard let ownerID = Auth.auth().currentUser?.uid else { return }
-        jobListener?.remove()
+        
+        isFetching = true
 
-        let calendar = Calendar.current
-        let startDate = calendar.startOfDay(for: fromDatePicker.date)
-        let endDate = calendar.date(bySettingHour: 23, minute: 59, second: 59, of: toDatePicker.date) ?? toDatePicker.date
-
-        // 1. Start with Base Query (Owner + Dates)
+        // 1. Base Query
         var query: Query = db.collection("RepairJobs")
             .whereField("owner_id", isEqualTo: ownerID)
-            .whereField("date", isGreaterThanOrEqualTo: Timestamp(date: startDate))
-            .whereField("date", isLessThanOrEqualTo: Timestamp(date: endDate))
+            .order(by: "date", descending: true)
 
-        // 2. Apply Employee Filter
+        // 2. Date Filter
+        if let fromText = fromTF.text, !fromText.isEmpty,
+           let toText = ToTF.text, !toText.isEmpty {
+            let calendar = Calendar.current
+            let startDate = calendar.startOfDay(for: fromDatePicker.date)
+            let endDate = calendar.date(bySettingHour: 23, minute: 59, second: 59, of: toDatePicker.date) ?? toDatePicker.date
+            
+            query = query.whereField("date", isGreaterThanOrEqualTo: Timestamp(date: startDate))
+                         .whereField("date", isLessThanOrEqualTo: Timestamp(date: endDate))
+        }
+        
+        // 3. Apply Filters
         if selectedEmployee != "All Employees" {
             query = query.whereField("technicianName", isEqualTo: selectedEmployee)
         }
 
-        // 3. Apply Status Filter from Segmented Control
-        // Index 0 = All, 1 = Paid, 2 = Unpaid, 3 = Delivered
         switch segmentedCtrl.selectedSegmentIndex {
-        case 1:
-            query = query.whereField("labourPaymentStatus", isEqualTo: "paid")
-        case 2:
-            query = query.whereField("labourPaymentStatus", isEqualTo: "unpaid")
-        case 3:
-            query = query.whereField("labourPaymentStatus", isEqualTo: "deliverpaid")
-        default:
-            break // "All" - no extra filter needed
+        case 1: query = query.whereField("labourPaymentStatus", isEqualTo: "paid")
+        case 2: query = query.whereField("labourPaymentStatus", isEqualTo: "unpaid")
+        case 3: query = query.whereField("labourPaymentStatus", isEqualTo: "deliverpaid")
+        default: break
         }
-
-        // 4. Execute Listener
-        jobListener = query.addSnapshotListener { [weak self] (snapshot, error) in
+        
+        // 4. Limit and Pagination Cursor
+        query = query.limit(to: pageSize)
+        if let lastCursor = lastDocument {
+            query = query.start(afterDocument: lastCursor)
+        }
+        
+        // 5. Execute
+        query.getDocuments { [weak self] (snapshot, error) in
             guard let self = self else { return }
+            
+            // Reset fetching flag immediately when data returns
+            self.isFetching = false
             
             if let err = error {
                 print("Firestore Error: \(err.localizedDescription)")
-                // NOTE: If you get an error here, check the console for a link to create an INDEX
                 return
             }
+            
+            guard let docs = snapshot?.documents, !docs.isEmpty else {
+                self.hasMoreData = false
+                return
+            }
+            
+            // Update the cursor to the last item in THIS batch
+            self.lastDocument = docs.last
+            
+            // If we got fewer records than the pageSize, we know there's no more data left
+            if docs.count < self.pageSize {
+                self.hasMoreData = false
+            }
 
-            self.repairJobs = snapshot?.documents.compactMap { doc -> RepairJob? in
+            let newJobs = docs.compactMap { doc -> RepairJob? in
                 let data = doc.data()
-                let id = doc.documentID
-                
-                // --- Use your existing mapping logic here ---
-                let customerName = data["customerName"] as? String ?? ""
-                let technicianName = data["technicianName"] as? String ?? ""
-                let labStatus = data["labourPaymentStatus"] as? String ?? "unpaid"
                 let date = (data["date"] as? Timestamp)?.dateValue() ?? Date()
-                let partsCost = data["partsCost"] as? Double ?? 0.0
-                let labourCost = data["labourCost"] as? Double ?? 0.0
                 
                 return RepairJob(
-                    id: id,
-                    customerName: customerName,
+                    id: doc.documentID,
+                    customerName: data["customerName"] as? String ?? "",
                     deviceName: data["deviceModel"] as? String ?? "",
-                    repairedBy: technicianName,
+                    repairedBy: data["technicianName"] as? String ?? "",
                     technicianId: data["technicianId"] as? String ?? "",
                     partName: data["partUsed"] as? String ?? "",
-                    labourCost: labourCost,
-                    partsCost: partsCost,
+                    labourCost: data["labourCost"] as? Double ?? 0.0,
+                    partsCost: data["partsCost"] as? Double ?? 0.0,
                     buyingCost: data["buyingCost"] as? Double ?? 0.0,
                     totalBill: data["totalBill"] as? Double ?? 0.0,
                     employeeProfit: data["employeeProfit"] as? Double ?? 0.0,
@@ -221,19 +254,30 @@ class RepairJobViewController: UIViewController, UITableViewDelegate, UITableVie
                     date: date,
                     shareType: data["shareType"] as? String ?? "Fixed",
                     isManualPart: data["isManualPart"] as? Bool ?? false,
-                    labourPaymentStatus: labStatus,
+                    labourPaymentStatus: data["labourPaymentStatus"] as? String ?? "unpaid",
                     productPaymentStatus: data["productPaymentStatus"] as? String ?? "unpaid",
                     shopName: data["shopName"] as? String ?? "NA",
                     originalShareValue: data["originalShareValue"] as? Double ?? 0.0
                 )
-            } ?? []
+            }
 
-            self.repairJobs.sort { $0.date > $1.date }
-
+            // Add to existing list
+            self.repairJobs.append(contentsOf: newJobs)
+                        
             DispatchQueue.main.async {
                 self.nodataImage.isHidden = !self.repairJobs.isEmpty
                 self.tv.reloadData()
             }
+        }
+    }
+    
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        let offsetY = scrollView.contentOffset.y
+        let contentHeight = scrollView.contentSize.height
+        
+        // Only call if we aren't already fetching and have data left
+        if offsetY > contentHeight - scrollView.frame.height && !isFetching && hasMoreData {
+            fetchJobs()
         }
     }
 
@@ -255,13 +299,14 @@ class RepairJobViewController: UIViewController, UITableViewDelegate, UITableVie
         let formatter = DateFormatter()
         formatter.dateFormat = "dd-MMM-yyyy hh:mm a"
         
-        cell.customerNamelb.text = "Customer Name: \(job.customerName)"
+        //cell.customerNamelb.text = "Customer: \(job.customerName)"
        // cell.deviceModellb.text = "Device Name: \(job.deviceName)"
         cell.repaireBylb.text = "Repaire By: \(job.repairedBy)"
         cell.datelb.text = formatter.string(from: job.date)
         cell.productCost.text = "Part Cost:\(job.partsCost)  |"
         cell.labourCostlb.text = "  Labour Cost:\(job.labourCost)"
         cell.statuslb.text = job.labourPaymentStatus
+        cell.deviceNamelb.text = "\(job.deviceName)"
         
         if  job.labourPaymentStatus == "paid"
         {
@@ -280,7 +325,7 @@ class RepairJobViewController: UIViewController, UITableViewDelegate, UITableVie
     }
     
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
-        return 145
+        return 146
     }
     
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
@@ -298,6 +343,16 @@ class RepairJobViewController: UIViewController, UITableViewDelegate, UITableVie
         let addVC = storyBoard.instantiateViewController(withIdentifier: "AddRepairJobViewController") as! AddRepairJobViewController
         addVC.modalPresentationStyle = .fullScreen
         self.present(addVC, animated: true)
+    }
+    
+    @IBAction func resetdateFilter(_ sender: Any) {
+        fromTF.text = ""
+        ToTF.text = ""
+        segmentedCtrl.selectedSegmentIndex = 0
+        selectedEmployee = "All Employees"
+        employeeDD.text = "All Employees"
+        
+        resetAndFetch()
     }
     
     @IBAction func backbtntapped(_ sender: Any) {

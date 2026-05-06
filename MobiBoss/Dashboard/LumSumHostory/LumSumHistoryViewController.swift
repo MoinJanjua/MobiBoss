@@ -114,7 +114,9 @@ class LumSumHistoryViewController: UIViewController {
                         id: doc.documentID,
                         amount: data["amount"] as? Double ?? 0.0,
                         date: (data["date"] as? Timestamp)?.dateValue() ?? Date(),
-                        note: data["note"] as? String ?? "Lum Sum Amount"
+                        note: data["note"] as? String ?? "Lum Sum Amount",
+                        totalOwedAtTime: data["totalOwedAtTime"] as? Double ?? 0.0,
+                        remainingBalance: data["remainingBalance"] as? Double ?? 0.0
                     )
                 }
                 
@@ -149,7 +151,6 @@ extension LumSumHistoryViewController: UITableViewDelegate, UITableViewDataSourc
         
         let payment = payments[indexPath.row]
         
-        // Format the date
         let formatter = DateFormatter()
         formatter.dateFormat = "dd-MMM-yyyy hh:mm a"
         
@@ -157,9 +158,13 @@ extension LumSumHistoryViewController: UITableViewDelegate, UITableViewDataSourc
         cell.datelb.text = formatter.string(from: payment.date)
         cell.commentslb.text = "Note: \(payment.note)"
         
+        // UPDATE YOUR NEW LABELS:
+        cell.ownAmountAtTimelb.text = "PKR \(payment.totalOwedAtTime)"
+        cell.balanceAmountlb.text = "PKR \(payment.remainingBalance)"
+    
+        
         return cell
     }
-    
     
     func tableView(_ tableView: UITableView, commit editingStyle: UITableViewCell.EditingStyle, forRowAt indexPath: IndexPath) {
         if editingStyle == .delete {
@@ -174,7 +179,7 @@ extension LumSumHistoryViewController: UITableViewDelegate, UITableViewDataSourc
             // Use .destructive here to make the button text Red
             let deleteAction = UIAlertAction(title: "Delete", style: .destructive) { _ in
                 self.db.collection("ShopDetails").document(shopId)
-                    .collection("Purchases").document(payment.id).delete { error in
+                    .collection("Payments").document(payment.id).delete { error in
                         if let error = error {
                             print("DEBUG: Error deleting payment: \(error.localizedDescription)")
                         } else {
@@ -192,6 +197,6 @@ extension LumSumHistoryViewController: UITableViewDelegate, UITableViewDataSourc
         }
     }
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
-        return 100 // Adjust based on your UI design
+        return 133 // Adjust based on your UI design
     }
 }

@@ -12,10 +12,13 @@ class LocalProductsTableViewCell: UITableViewCell {
     @IBOutlet weak var shopNamelb: UILabel!
     @IBOutlet weak var partPricelb: UILabel!
    @IBOutlet weak var ProductNamelb: UILabel!
+    @IBOutlet weak var statuslb: UILabel!
     
     override func awakeFromNib() {
         super.awakeFromNib()
         // Initialization code
+        
+        
     }
 
     override func setSelected(_ selected: Bool, animated: Bool) {

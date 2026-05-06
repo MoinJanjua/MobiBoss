@@ -8,6 +8,7 @@
 import UIKit
 import FirebaseFirestore
 import FirebaseAuth
+import NVActivityIndicatorView
 
 class DetailsRepairJobViewController: UIViewController {
 
@@ -24,17 +25,56 @@ class DetailsRepairJobViewController: UIViewController {
     @IBOutlet weak var employeeProfittLb: UILabel!
     @IBOutlet weak var employeeName: UILabel!
     @IBOutlet weak var labourStatusstatusView: UIView!
-    @IBOutlet weak var productstatusView: UIView!
-    @IBOutlet weak var productPaymentstatusLb: UILabel!
+    @IBOutlet weak var tableview: UITableView!
+    @IBOutlet weak var lineItemHeight: NSLayoutConstraint!
+   // @IBOutlet weak var productstatusView: UIView!
+    //@IBOutlet weak var productPaymentstatusLb: UILabel!
+    @IBOutlet weak var activityIndicator: NVActivityIndicatorView!
     
     var repair: RepairJob?
     let db = Firestore.firestore()
     var jobListener: ListenerRegistration?
-
+    var localProducts: [LocalProduct] = []
+    var shopName = String()
+    
     override func viewDidLoad() {
         super.viewDidLoad()
         upDateUI()
         observeJobChanges()
+    }
+    
+    
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // Refresh line items just in case changes were made in the Edit screen
+        if let id = repair?.id {
+            fetchPurchasedParts(for: id)
+        }
+    }
+    
+    
+    func updateProductsHeight()
+    {
+        if localProducts.count == 0
+        {
+            lineItemHeight.constant = 0
+           
+        }
+        else if localProducts.count == 1
+        {
+            lineItemHeight.constant = 60
+           
+        }
+        else if localProducts.count == 2
+        {
+            lineItemHeight.constant = 120
+            
+        }
+        
+        else if localProducts.count == 3
+        {
+            lineItemHeight.constant = 180
+        }
     }
 
     deinit {
@@ -43,9 +83,9 @@ class DetailsRepairJobViewController: UIViewController {
 
     func observeJobChanges() {
         guard let id = repair?.id else { return }
-        
+        fetchPurchasedParts(for: id)
         jobListener = db.collection("RepairJobs").document(id).addSnapshotListener { [weak self] snapshot, error in
-            guard let self = self, let data = snapshot?.data(), snapshot?.exists == true else { return }
+                guard let self = self, let data = snapshot?.data(), snapshot?.exists == true else { return }
             
             // 1. Extract values with correct types first
             let customerName = data["customerName"] as? String ?? ""
@@ -98,6 +138,7 @@ class DetailsRepairJobViewController: UIViewController {
             
             DispatchQueue.main.async {
                 self.upDateUI()
+                self.fetchPurchasedParts(for: id)
             }
         }
     }
@@ -106,9 +147,9 @@ class DetailsRepairJobViewController: UIViewController {
         guard let job = repair else { return }
         
         customerNameLb.text = job.customerName
-            deviceNmae.text = job.deviceName
+        deviceNmae.text = job.deviceName
         repaireByLb.text = "\(job.repairedBy)\n\(job.shareType) - \(job.originalShareValue)"
-            partName.text = job.partName
+        partName.text = job.partName
             
             partSellingCost.text = formatPKR(job.partsCost)
             laboutCostlb.text = formatPKR(job.labourCost)
@@ -172,19 +213,6 @@ class DetailsRepairJobViewController: UIViewController {
         // If the status is empty, it means the Firebase key "status" wasn't found
         let displayStatus = status.isEmpty ? "Unknown" : status
       
-        productPaymentstatusLb.text = displayStatus
-        // Update a label if you have one for status, e.g., statusLabel.text = displayStatus
-
-        switch displayStatus.uppercased() {
-        case "PAID":
-            productstatusView.backgroundColor = .systemGreen
-        case "RECEIVED", "IN-PROGRESS":
-            productstatusView.backgroundColor = .systemYellow
-        case "RETURN":
-            productstatusView.backgroundColor = .systemGray
-        default:
-            productstatusView.backgroundColor = .systemRed
-        }
     }
 
     // MARK: - NEW: Edit Action
@@ -230,6 +258,14 @@ class DetailsRepairJobViewController: UIViewController {
                     print("DEBUG: RepairJob updated successfully.")
                     // --- STEP 2: Update Shop Records using Collection Group ---
                     self.updateShopPurchasesViaJobID(jobId: jobId)
+                    // Inside returnBtnTapped -> Confirm Return handler
+                    self.db.collection("EmployeePayments")
+                        .whereField("repairJobID", isEqualTo: jobId)
+                        .getDocuments { snapshot, _ in
+                            for doc in snapshot?.documents ?? [] {
+                                doc.reference.updateData(["amountPaid": 0.0, "type": "Return/Cancelled"])
+                            }
+                        }
                 }
             }
         }))
@@ -276,7 +312,7 @@ class DetailsRepairJobViewController: UIViewController {
         // We use a Collection Group query or iterate through shops to find the parts linked to this JobID
         // For simplicity, we'll look into the Shop listed in the Job
         let cleanShopName = self.repair?.shopName.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        
+        shopName = cleanShopName
         db.collection("ShopDetails")
             .whereField("owner_id", isEqualTo: ownerID)
             .whereField("shopName", isEqualTo: cleanShopName)
@@ -319,31 +355,150 @@ class DetailsRepairJobViewController: UIViewController {
     
     
     @IBAction func deleteBtnTapped(_ sender: Any) {
-        let alert = UIAlertController(title: "Delete Job", message: "This will also remove linked costs from Shop records. Proceed?", preferredStyle: .actionSheet)
+        let alert = UIAlertController(title: "Delete Job", message: "This will remove this job from records, linked shop costs, and employee earnings. Proceed?", preferredStyle: .actionSheet)
         
         alert.addAction(UIAlertAction(title: "Delete", style: .destructive, handler: { _ in
             guard let id = self.repair?.id else { return }
             
-            // 1. Delete the Repair Job
-            self.db.collection("RepairJobs").document(id).delete { _ in
+            // 1. Delete the Repair Job Document
+            self.db.collection("RepairJobs").document(id).delete { error in
+                if let error = error {
+                    print("DEBUG: Error deleting job: \(error.localizedDescription)")
+                    return
+                }
                 
-                // 2. Find and Delete all linked purchases in any shop
+                let batch = self.db.batch()
+                let dispatchGroup = DispatchGroup()
+
+                // 2. Find and Delete linked Shop Purchases
+                dispatchGroup.enter()
                 self.db.collectionGroup("Purchases")
                     .whereField("repairJobID", isEqualTo: id)
                     .getDocuments { snapshot, _ in
-                        let batch = self.db.batch()
                         snapshot?.documents.forEach { batch.deleteDocument($0.reference) }
-                        batch.commit()
-                        
-                        self.dismiss(animated: true)
+                        dispatchGroup.leave()
                     }
+
+                // 3. Find and Delete linked Employee Earnings History
+                dispatchGroup.enter()
+                self.db.collection("EmployeePayments")
+                    .whereField("repairJobID", isEqualTo: id)
+                    .getDocuments { snapshot, _ in
+                        snapshot?.documents.forEach { batch.deleteDocument($0.reference) }
+                        dispatchGroup.leave()
+                    }
+
+                // 4. Commit all deletions and dismiss
+                dispatchGroup.notify(queue: .main) {
+                    batch.commit { error in
+                        if let error = error {
+                            print("DEBUG: Batch delete failed: \(error.localizedDescription)")
+                        } else {
+                            print("DEBUG: Successfully deleted job, shop records, and employee earnings.")
+                            self.dismiss(animated: true)
+                        }
+                    }
+                }
             }
         }))
+        
         alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
         present(alert, animated: true)
     }
-
     @IBAction func backbtntapped(_ sender: Any) {
         self.dismiss(animated: true, completion: nil)
     }
+}
+
+
+extension DetailsRepairJobViewController:UITableViewDelegate, UITableViewDataSource
+{
+    
+    
+    private func fetchPurchasedParts(for jobID: String) {
+        print("DEBUG: Starting fetch for JobID: \(jobID)") // Check if this prints
+        guard let ownerID = Auth.auth().currentUser?.uid else { return }
+        
+        self.activityIndicator.startAnimating()
+        
+        db.collectionGroup("Purchases")
+            .whereField("repairJobID", isEqualTo: jobID)
+            .getDocuments { (snapshot, error) in
+                
+                DispatchQueue.main.async {
+                    self.activityIndicator.stopAnimating()
+                    
+                    if let error = error {
+                        print("DEBUG: Firestore Error: \(error.localizedDescription)")
+                        return
+                    }
+                    
+                    let count = snapshot?.documents.count ?? 0
+                    print("DEBUG: Documents found: \(count)") // If this is 0, the query criteria didn't match anything
+                    
+                    if count == 0 {
+                        // Try a secondary check: Are there any purchases at all?
+                        print("DEBUG: No parts found for this jobID. Check if 'repairJobID' exists in Firestore.")
+                    }
+
+                    self.localProducts = snapshot?.documents.compactMap { doc -> LocalProduct? in
+                        let data = doc.data()
+                        
+                        // The Purchase doc is at: ShopDetails/{shopID}/Purchases/{purchaseID}
+                        // We need to look up to the ShopDetails document.
+                        // doc.reference.parent is the "Purchases" collection
+                        // doc.reference.parent.parent is the specific "ShopDetails" document reference
+                        let shopRef = doc.reference.parent.parent
+                        
+                        // We can't do an async fetch inside a compactMap easily,
+                        // but luckily your database structure seems to duplicate some info or
+                        // we can use a DispatchGroup if needed.
+                        // HOWEVER, the easiest fix is to fetch the shopName from the parent data:
+                        
+                        return LocalProduct(
+                            id: doc.documentID,
+                            productName: data["itemName"] as? String ?? "",
+                            partPrice: data["itemCost"] as? Double ?? 0.0,
+                            // Fallback to the job's shopName if individual lookup isn't available
+                            shopName: data["shopName"] as? String ?? (self.repair?.shopName ?? "N/A"),
+                            status: data["status"] as? String ?? ""
+                        )
+                    } ?? []
+                    self.tableview.reloadData()
+                    self.updateProductsHeight()
+                   // self.updateProductsHeight()
+                   // self.updateTotalCosts()
+                }
+            }
+    }
+    
+    
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+            return localProducts.count
+        }
+        
+        func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+            let cell = tableView.dequeueReusableCell(withIdentifier: "cell", for: indexPath) as! LocalProductsTableViewCell
+            let item = localProducts[indexPath.row]
+            cell.ProductNamelb?.text = item.productName
+            cell.shopNamelb?.text =  item.shopName
+            cell.partPricelb.text = "PKR \n\(item.partPrice)"
+            cell.statuslb.text = item.status
+            
+            if item.status == "Paid"
+            {
+                cell.statuslb.textColor = .systemGreen
+            }
+            else
+            {
+                cell.statuslb.textColor = .systemRed
+            }
+            
+            return cell
+        }
+    
+    func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
+        60
+    }
+            
 }

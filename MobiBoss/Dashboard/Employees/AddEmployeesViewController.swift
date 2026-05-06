@@ -44,20 +44,23 @@ class AddEmployeesViewController: UIViewController {
         date.date = employee.joinDate
         submitbtn.setTitle("Update Records", for: .normal)
         
-        // Logic to show the correct field during edit
         if employee.category == "Percentage (Profit Share)" {
-            shareTf.text = employee.shareValue
+            shareTf.text = "\(employee.shareValue)%" // Add % back for display if needed
             shareTf.isHidden = false
             fixjobTF.isHidden = true
         } else {
+            // This covers both "Job Based" and "Monthly Salary"
             fixjobTF.text = employee.shareValue
             shareTf.isHidden = true
             fixjobTF.isHidden = false
+            
+            // Update placeholder based on category
+            fixjobTF.placeholder = (employee.category == "Fixed Monthly Salary") ? "Enter Monthly Salary (PKR)" : "Enter Fixed Rate (PKR)"
         }
     }
-    
-    func setupDropDowns() {
-        categoryTf.optionArray = ["Percentage (Profit Share)", "Job Based (Fixed)"]
+    func setupDropDowns()
+    {
+        categoryTf.optionArray = ["Percentage (Profit Share)", "Job Based (Fixed)", "Fixed Monthly Salary"]
         categoryTf.placeholder = "Select Category"
         categoryTf.didSelect { (selectedText, index, id) in
             self.updateShareOptions(for: selectedText)
@@ -68,15 +71,26 @@ class AddEmployeesViewController: UIViewController {
         shareTf.text = ""
         fixjobTF.text = ""
         
-        if category == "Percentage (Profit Share)" {
+        switch category {
+        case "Percentage (Profit Share)":
             shareTf.optionArray = ["10%", "20%","25%", "30%","35%", "40%","45%", "50%","55%", "60%","65%","70%","75%"]
             shareTf.isHidden = false
             fixjobTF.isHidden = true
-        } else {
+            
+        case "Job Based (Fixed)":
             shareTf.isHidden = true
             fixjobTF.isHidden = false
-            fixjobTF.placeholder = "Enter Fixed Amount (PKR)"
+            fixjobTF.placeholder = "Enter Fixed Rate per Job (PKR)"
             fixjobTF.keyboardType = .numberPad
+            
+        case "Fixed Monthly Salary":
+            shareTf.isHidden = true
+            fixjobTF.isHidden = false
+            fixjobTF.placeholder = "Enter Monthly Salary (PKR)"
+            fixjobTF.keyboardType = .numberPad
+            
+        default:
+            break
         }
     }
     

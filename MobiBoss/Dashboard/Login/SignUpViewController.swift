@@ -51,12 +51,12 @@ class SignUpViewController: UIViewController {
 
     // MARK: - Firebase Helper Function
     func saveUserToFirestore(user: User, username: String, email: String) {
-        // We use user.uid so the Auth ID and Database ID are the same
         let userData: [String: Any] = [
             "uid": user.uid,
             "username": username,
             "email": email,
             "role": "Owner",
+            "isApproved": false, // new field
             "createdAt": FieldValue.serverTimestamp()
         ]
 
@@ -67,11 +67,11 @@ class SignUpViewController: UIViewController {
             } else {
                 stopAnimating(view: self.activityIndicator)
                 print("Successfully saved to Firestore!")
+                self.showAlert(title: "Success", message: "Account created. Wait for admin approval.")
                 self.navigateToLogin()
             }
         }
     }
-
     // Helper to keep code clean
     func navigateToLogin() {
         let storyBoard = UIStoryboard(name: "Main", bundle: nil)

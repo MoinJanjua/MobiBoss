@@ -33,6 +33,7 @@ class PurchaseListViewController: UIViewController {
     let toDatePicker = UIDatePicker()
     var snapshotListener: ListenerRegistration?
     var payments: [ShopPayment] = []
+    var allTimePurchases: [PurchaseItem] = []
     
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -40,22 +41,49 @@ class PurchaseListViewController: UIViewController {
         setupDatePickers()
         setDefaultDates()
         fetchPurchases()
+        fetchAllTimePurchases()
         fetchPayments()
         payView.isHidden = true
     }
     
+    private func fetchAllTimePurchases() {
+        guard let shopId = selectedShopId, let ownerId = Auth.auth().currentUser?.uid else { return }
+        
+        // Notice: No date filters here. Fetching EVERYTHING for this shop.
+        db.collection("ShopDetails").document(shopId).collection("Purchases")
+            .whereField("owner_id", isEqualTo: ownerId)
+            .addSnapshotListener { [weak self] (snapshot, error) in
+                guard let self = self, let docs = snapshot?.documents else { return }
+                
+                self.allTimePurchases = docs.compactMap { doc -> PurchaseItem? in
+                    let data = doc.data()
+                    return PurchaseItem(
+                        id: doc.documentID,
+                        itemName: data["itemName"] as? String ?? "",
+                        itemCost: data["itemCost"] as? Double ?? 0.0,
+                        status: data["status"] as? String ?? "Unpaid",
+                        date: (data["date"] as? Timestamp)?.dateValue() ?? Date(),
+                        shopName: self.selectedShopName ?? "Shop",
+                        repairJobID: data["repairJobID"] as? String
+                    )
+                }
+                // Recalculate labels whenever the all-time pool changes
+                self.updateTotalLabels()
+            }
+    }
+    
     private func updateTotalLabels() {
-        // 1. Calculate how much has been paid directly on individual items
-        let directlyPaidTotal = purchases
+        // 1. Calculate how much has been paid directly (ALL TIME)
+        let directlyPaidTotal = allTimePurchases
             .filter { $0.status.lowercased() == "paid" }
             .reduce(0) { $0 + $1.itemCost }
 
-        // 2. The Debt Pool: Items waiting to be cleared by Lump Sums
-        let unpaidItemsPool = purchases
+        // 2. The Debt Pool (ALL TIME UNPAID)
+        let unpaidItemsPool = allTimePurchases
             .filter { $0.status.lowercased() == "unpaid" }
             .reduce(0) { $0 + $1.itemCost }
         
-        // 3. The Lump Sum Pool: Payments from your new History subcollection
+        // 3. The Lump Sum Pool (Already fetched globally in fetchPayments)
         let totalLumpSumPaid = payments.reduce(0) { $0 + $1.amount }
         
         // 4. Final Remaining Debt
@@ -63,13 +91,11 @@ class PurchaseListViewController: UIViewController {
         let displayDue = remainingDebt > 0 ? remainingDebt : 0.0
         
         // 5. Update UI
-        // totalpaidAmount: Shows what was paid directly + what was paid via lump sum
-        let combinedPaid = directlyPaidTotal + totalLumpSumPaid
-        self.totalpaidAmount.text = "Total Paid: PKR \(combinedPaid)"
-        
-        // totalUnpaidamount: Shows only what is truly left to pay
-        self.totalUnpaidamount.text = "Due: PKR \(displayDue)"
-       
+        DispatchQueue.main.async {
+            let combinedPaid = directlyPaidTotal + totalLumpSumPaid
+            self.totalpaidAmount.text = String(format: "Total Paid: PKR %.2f", combinedPaid)
+            self.totalUnpaidamount.text = String(format: "Due: PKR %.2f", displayDue)
+        }
     }
     
     private func fetchPayments() {
@@ -84,7 +110,10 @@ class PurchaseListViewController: UIViewController {
                     return ShopPayment(
                         id: doc.documentID,
                         amount: data["amount"] as? Double ?? 0.0,
-                        date: (data["date"] as? Timestamp)?.dateValue() ?? Date(), note: ""
+                        date: (data["date"] as? Timestamp)?.dateValue() ?? Date(), note: "",
+                        totalOwedAtTime: data["totalOwedAtTime"] as? Double ?? 0.0,
+                        remainingBalance: data["remainingBalance"] as? Double ?? 0.0
+                        
                     )
                 }
                 self.updateTotalLabels()
@@ -172,9 +201,9 @@ class PurchaseListViewController: UIViewController {
             // Segment Filtering Logic
             // Index 0 = All, Index 1 = Paid, Index 2 = Unpaid
             if segmentedctrl.selectedSegmentIndex == 1 {
-                query = query.whereField("status", isEqualTo: "paid")
+                query = query.whereField("status", isEqualTo: "Paid")
             } else if segmentedctrl.selectedSegmentIndex == 2 {
-                query = query.whereField("status", isEqualTo: "unpaid")
+                query = query.whereField("status", isEqualTo: "Unpaid")
             }
 
             snapshotListener = query.addSnapshotListener { (snapshot, error) in
@@ -195,9 +224,10 @@ class PurchaseListViewController: UIViewController {
                         id: doc.documentID,
                         itemName: data["itemName"] as? String ?? "",
                         itemCost: data["itemCost"] as? Double ?? 0.0,
-                        status: data["status"] as? String ?? "unpaid",
+                        status: data["status"] as? String ?? "Unpaid",
                         date: (data["date"] as? Timestamp)?.dateValue() ?? Date(),
-                        shopName: self.selectedShopName ?? "Shop"
+                        shopName: self.selectedShopName ?? "Shop",
+                        repairJobID: data["repairJobID"] as? String
                     )
                 }
                 
@@ -250,7 +280,7 @@ class PurchaseListViewController: UIViewController {
         }
     
     
-    func addLumpSumPayment(amount: Double) {
+    func addLumpSumPayment(amount: Double, remainingBalance: Double, totalOwedAtTime: Double) {
         guard let shopId = selectedShopId, let ownerId = Auth.auth().currentUser?.uid else { return }
         
         let reminderNotes = reminderTF.text
@@ -259,6 +289,8 @@ class PurchaseListViewController: UIViewController {
             "amount": amount,
             "date": Timestamp(date: Date()),
             "owner_id": ownerId,
+            "totalOwedAtTime": totalOwedAtTime,      // How much you owed before tapping pay
+            "remainingBalance": remainingBalance,    // The balance left after this pay
             "note": reminderNotes ?? "Lump sum payment"
         ]
         
@@ -266,15 +298,13 @@ class PurchaseListViewController: UIViewController {
             if let error = error {
                 print("Error recording payment: \(error.localizedDescription)")
             } else {
-                print("Payment recorded!")
+                print("Payment recorded! Remaining Balance: \(remainingBalance)")
                 
-                // 3. UI Cleanup on success
                 DispatchQueue.main.async {
                     self?.payAmoiuntTF.text = ""
+                    self?.reminderTF.text = "" // Added to clear the note as well
                     self?.payView.isHidden = true
                     self?.view.endEditing(true)
-                    // The fetchPayments() listener we created earlier will
-                    // automatically catch this new doc and update the labels!
                 }
             }
         }
@@ -293,25 +323,41 @@ class PurchaseListViewController: UIViewController {
         }
     }
     
-    @IBAction func payBtnTapped(_ sender: Any) {
-        guard let amountString = payAmoiuntTF.text, let amountDouble = Double(amountString) else { return }
+    @IBAction func payBtnTapped(_ sender: Any)
+    {
+        guard let amountString = payAmoiuntTF.text,
+              let amountDouble = Double(amountString),
+              amountDouble > 0 else { return }
         
-        // Recalculate debt pool
-        let unpaidItemsPool = purchases.filter { $0.status.lowercased() == "unpaid" }.reduce(0) { $0 + $1.itemCost }
+        // 1. Calculate debt using ALL TIME data, not the filtered 'purchases'
+        let unpaidItemsPool = allTimePurchases
+            .filter { $0.status.lowercased() == "unpaid" }
+            .reduce(0) { $0 + $1.itemCost }
+        
         let totalLumpSumPaid = payments.reduce(0) { $0 + $1.amount }
+        
+        // This is the true balance of the shop across all dates
         let currentDebt = unpaidItemsPool - totalLumpSumPaid
         
+        // 2. Validation
         if currentDebt <= 0 {
-            showAlert(title: "No Debt", message: "All unpaid items are already covered by your lump sum payments.")
+            showAlert(title: "No Debt", message: "This shop has no outstanding unpaid items to pay for.")
             return
         }
         
         if amountDouble > currentDebt {
-            showAlert(title: "Limit Exceeded", message: "You only owe PKR \(currentDebt). Please enter a smaller amount.")
+            showAlert(title: "Limit Exceeded",
+                      message: String(format: "The total outstanding balance is PKR %.2f. You cannot pay more than that.", currentDebt))
             return
         }
 
-        addLumpSumPayment(amount: amountDouble)
+        // 3. Calculate remaining balance
+        let remainingDebtAfterPayment = currentDebt - amountDouble
+
+        // 4. Save to Firebase
+        addLumpSumPayment(amount: amountDouble,
+                          remainingBalance: remainingDebtAfterPayment,
+                          totalOwedAtTime: currentDebt)
     }
     
     @IBAction func ViewCloseTapped(_ sender: Any) {
@@ -358,5 +404,54 @@ extension PurchaseListViewController: UITableViewDelegate, UITableViewDataSource
     
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         140
+    }
+    
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
+        
+        let selectedPurchase = purchases[indexPath.row]
+        
+        // 1. Verify we have a Job ID to go to
+        guard let jobID = selectedPurchase.repairJobID, !jobID.isEmpty else {
+            let alert = UIAlertController(title: "Notice", message: "This item is not linked to a repair job.", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "OK", style: .default))
+            self.present(alert, animated: true)
+            return
+        }
+        
+        // 2. Navigate to DetailsRepairJobViewController
+        let storyBoard = UIStoryboard(name: "Main", bundle: nil)
+        if let detailsVC = storyBoard.instantiateViewController(withIdentifier: "DetailsRepairJobViewController") as? DetailsRepairJobViewController {
+            
+            // We pass a "shell" RepairJob object containing ONLY the ID.
+            // Your Details screen already has 'observeJobChanges()' which will
+            // automatically fetch the full details from Firestore using this ID.
+            detailsVC.repair = RepairJob(
+                id: jobID,
+                customerName: "Loading...",
+                deviceName: "",
+                repairedBy: "",
+                technicianId: "",
+                partName: "",
+                labourCost: 0,
+                partsCost: 0,
+                buyingCost: 0,
+                totalBill: 0,
+                employeeProfit: 0,
+                totalProfitCost: 0,
+                status: "",
+                date: Date(),
+                shareType: "",
+                isManualPart: false,
+                labourPaymentStatus: "",
+                productPaymentStatus: "",
+                shopName: "",
+                originalShareValue: 0
+            )
+            
+            detailsVC.modalPresentationStyle = .fullScreen
+            detailsVC.modalTransitionStyle = .coverVertical
+            self.present(detailsVC, animated: true)
+        }
     }
 }
