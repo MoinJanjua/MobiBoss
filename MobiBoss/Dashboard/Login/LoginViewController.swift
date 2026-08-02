@@ -61,7 +61,8 @@ class LoginViewController: UIViewController {
                     } else {
                         // Not approved → log out user and show alert
                         try? Auth.auth().signOut()
-                        self.showAlert(title: "Pending Approval", message: "Your account is not approved by the admin yet.")
+                        self.showAlert(title: "Pending Approval", message: "Your account is awaiting admin approval. Please contact admin via WhatsApp at 03120152783.")
+
                     }
                 } else {
                     // Fallback if field is missing

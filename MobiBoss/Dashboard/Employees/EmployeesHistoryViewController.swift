@@ -258,18 +258,42 @@ extension EmployeesHistoryViewController: UITableViewDelegate, UITableViewDataSo
         return payments.count
     }
     
+    // Turns a running-balance number into a readable label.
+    //   > 0  -> employee is in Advance (owner overpaid)
+    //   < 0  -> owner still owes the employee (Balance / To Pay)
+    //   == 0 -> settled
+    private func balanceText(prefix: String, value: Double) -> String {
+        let rounded = value.rounded()
+        if rounded > 0 {
+            return String(format: "%@ Advance PKR %.2f", prefix, value)
+        } else if rounded < 0 {
+            return String(format: "%@ PKR %.2f", prefix, abs(value))
+        } else {
+            return "\(prefix) Settled"
+        }
+    }
+
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "cell", for: indexPath) as! LumSumHistoryTableViewCell
         let payment = payments[indexPath.row]
         let formatter = DateFormatter()
         formatter.dateFormat = "dd-MMM-yyyy hh:mm a"
         
-        cell.amountlb.text = String(format: "PKR %.2f", payment.amount)
+        // amountPaid: positive = cash paid to employee, negative = amount owed
+        // to the employee (job earnings / monthly salary due).
+        if payment.amount >= 0 {
+            cell.amountlb.text = String(format: "PKR %.2f", payment.amount)
+        } else {
+            cell.amountlb.text = String(format: "PKR %.2f", abs(payment.amount))
+        }
         cell.datelb.text = formatter.string(from: payment.date)
         cell.commentslb.text = "Note: \(payment.note)"
-        cell.ownAmountAtTimelb.text = "PKR \(payment.totalOwedAtTime)"
-        cell.balanceAmountlb.text = "PKR \(payment.remainingBalance)"
-        
+
+        // Balance the employee stood at BEFORE this transaction.
+        cell.ownAmountAtTimelb.text = balanceText(prefix: "", value: payment.totalOwedAtTime)
+        // Balance AFTER this transaction.
+        cell.balanceAmountlb.text = balanceText(prefix: "", value: payment.remainingBalance)
+
         return cell
     }
     

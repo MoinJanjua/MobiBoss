@@ -21,7 +21,8 @@ class RepairJobViewController: UIViewController, UITableViewDelegate, UITableVie
     
     // MARK: - Variables
     let db = Firestore.firestore()
-    var repairJobs: [RepairJob] = []
+    var repairJobs: [RepairJob] = []           // Everything fetched from Firestore (all statuses)
+    var filteredJobs: [RepairJob] = []         // What the table actually shows (after the tab/status filter)
     var jobListener: ListenerRegistration?
     
     // Date Pickers
@@ -39,6 +40,11 @@ class RepairJobViewController: UIViewController, UITableViewDelegate, UITableVie
     var hasMoreData = true
     let pageSize = 100
 
+    // Controls whether the list should re-fetch when the screen reappears.
+    // true on first load, and set true again only after a create/update/delete.
+    // Just viewing a record's details leaves it false, so the existing list is kept.
+    var needsRefresh = true
+
     override func viewDidLoad() {
         super.viewDidLoad()
         tv.delegate = self
@@ -50,17 +56,30 @@ class RepairJobViewController: UIViewController, UITableViewDelegate, UITableVie
         }
         segmentedCtrl.addTarget(self, action: #selector(segmentChanged), for: .valueChanged)
         setupDatePickers()
-       // setDefaultDates()
         setupEmployeeDropDown()
-        fetchEmployees() // Fetch list of technicians from DB
+        fetchEmployees()
         
-        // Start listening with default date range
-        startListeningForJobs()
+      
     }
-    
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+
+        // Only re-fetch when something actually changed (first load, or after a
+        // create/update/delete). Returning from a details-only view keeps the
+        // current list exactly as it was.
+        if needsRefresh {
+            needsRefresh = false
+            startListeningForJobs()
+        }
+    }
+   
     
     @objc func segmentChanged() {
-        resetAndFetch()
+        // Tab/status filtering is done client-side, so no need to re-download.
+        // Just re-filter the data we already have (and keep loading if the
+        // selected tab shows only a few rows but more data still exists).
+        applyFilterAndReload()
     }
 
     // MARK: - Date Setup
@@ -161,10 +180,39 @@ class RepairJobViewController: UIViewController, UITableViewDelegate, UITableVie
 
     private func resetAndFetch() {
         repairJobs.removeAll()
+        filteredJobs.removeAll()
         lastDocument = nil
         hasMoreData = true
         tv.reloadData()
         fetchJobs()
+    }
+
+    // Rebuilds `filteredJobs` from `repairJobs` based on the selected tab,
+    // reloads the table, and — if the current tab only has a few matching rows
+    // but more pages still exist on the server — keeps fetching so that every
+    // matching record eventually shows up (not just the ones on page 1).
+    private func applyFilterAndReload() {
+        switch segmentedCtrl.selectedSegmentIndex {
+        case 1:
+            filteredJobs = repairJobs.filter { $0.labourPaymentStatus.lowercased() == "paid" }
+        case 2:
+            filteredJobs = repairJobs.filter { $0.labourPaymentStatus.lowercased() == "unpaid" }
+        case 3:
+            filteredJobs = repairJobs.filter { $0.labourPaymentStatus.lowercased() == "deliverpaid" }
+        default:
+            // "All" tab – show everything, no filter.
+            filteredJobs = repairJobs
+        }
+
+        nodataImage.isHidden = !filteredJobs.isEmpty
+        tv.reloadData()
+
+        // If this tab has fewer than a full page of matches but there is still
+        // more data to load, pull the next page automatically so the user sees
+        // all matching records without having to scroll/filter manually.
+        if hasMoreData && !isFetching && filteredJobs.count < pageSize {
+            fetchJobs()
+        }
     }
     
     func fetchJobs() {
@@ -195,13 +243,13 @@ class RepairJobViewController: UIViewController, UITableViewDelegate, UITableVie
             query = query.whereField("technicianName", isEqualTo: selectedEmployee)
         }
 
-        switch segmentedCtrl.selectedSegmentIndex {
-        case 1: query = query.whereField("labourPaymentStatus", isEqualTo: "paid")
-        case 2: query = query.whereField("labourPaymentStatus", isEqualTo: "unpaid")
-        case 3: query = query.whereField("labourPaymentStatus", isEqualTo: "deliverpaid")
-        default: break
-        }
-        
+        // NOTE: The tab/status (paid / unpaid / delivered) is intentionally NOT
+        // filtered here. Doing it server-side alongside `order(by: "date")`
+        // requires a Firestore composite index and made the Unpaid/Delivered
+        // tabs come back empty when it was missing. Instead we fetch every
+        // record and filter by status client-side in `applyFilterAndReload()`,
+        // so all tabs reliably show all their records by default.
+
         // 4. Limit and Pagination Cursor
         query = query.limit(to: pageSize)
         if let lastCursor = lastDocument {
@@ -263,10 +311,10 @@ class RepairJobViewController: UIViewController, UITableViewDelegate, UITableVie
 
             // Add to existing list
             self.repairJobs.append(contentsOf: newJobs)
-                        
+
             DispatchQueue.main.async {
-                self.nodataImage.isHidden = !self.repairJobs.isEmpty
-                self.tv.reloadData()
+                // Re-apply the current tab's status filter over the full data set.
+                self.applyFilterAndReload()
             }
         }
     }
@@ -289,13 +337,13 @@ class RepairJobViewController: UIViewController, UITableViewDelegate, UITableVie
     // MARK: - TableView Methods
     
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        return repairJobs.count
+        return filteredJobs.count
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "cell", for: indexPath) as! RepaireJobTableViewCell
-        
-        let job = repairJobs[indexPath.row]
+
+        let job = filteredJobs[indexPath.row]
         let formatter = DateFormatter()
         formatter.dateFormat = "dd-MMM-yyyy hh:mm a"
         
@@ -329,10 +377,15 @@ class RepairJobViewController: UIViewController, UITableViewDelegate, UITableVie
     }
     
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        let job = repairJobs[indexPath.row]
+        let job = filteredJobs[indexPath.row]
         let storyBoard = UIStoryboard(name: "Main", bundle: nil)
         let detailsVC = storyBoard.instantiateViewController(withIdentifier: "DetailsRepairJobViewController") as! DetailsRepairJobViewController
         detailsVC.repair = job
+        // Only flag a refresh if the user actually edits / returns / deletes the
+        // job inside the details screen. Simply viewing it won't refresh the list.
+        detailsVC.onDataChanged = { [weak self] in
+            self?.needsRefresh = true
+        }
         detailsVC.modalPresentationStyle = .fullScreen
         detailsVC.modalTransitionStyle = .crossDissolve
         present(detailsVC, animated: true, completion: nil)
@@ -341,6 +394,10 @@ class RepairJobViewController: UIViewController, UITableViewDelegate, UITableVie
     @IBAction func addbtntapped(_ sender: Any) {
         let storyBoard = UIStoryboard(name: "Main", bundle: nil)
         let addVC = storyBoard.instantiateViewController(withIdentifier: "AddRepairJobViewController") as! AddRepairJobViewController
+        // Refresh the list only when a new job is actually saved.
+        addVC.onDataChanged = { [weak self] in
+            self?.needsRefresh = true
+        }
         addVC.modalPresentationStyle = .fullScreen
         self.present(addVC, animated: true)
     }

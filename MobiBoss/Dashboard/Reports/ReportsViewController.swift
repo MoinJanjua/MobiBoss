@@ -261,20 +261,22 @@ class ReportsViewController: UIViewController, UITableViewDelegate, UITableViewD
         let cell = tableView.dequeueReusableCell(withIdentifier: "cell", for: indexPath) as! ReportsTableViewCell
         let job = filteredJobs[indexPath.row]
         
-        cell.repairNamelb.text = job.repairedBy
-        cell.customerName.text = "Customer Name: \(job.customerName)"
+        cell.devcieNmaelb.text =  "Device/Modal Name: \(job.deviceName)"
+        cell.partNameName.text = "Part Name: \(job.partName)"
         
         let formatter = DateFormatter()
         formatter.dateStyle = .short
         cell.datelb.text = formatter.string(from: job.date)
         
-        cell.amountlb.text = "PKR \(job.totalBill)"
+        cell.amountlb.text = "TotalAmount: PKR \(job.totalBill)"
+        cell.Owneramountlb.text = "Owner Profit: PKR \(job.totalProfitCost)"
+        cell.employeeamountlb.text = "\(job.repairedBy)'s Profit: PKR \(job.employeeProfit)"
         
         return cell
     }
     
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
-        126
+        167
     }
     
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {

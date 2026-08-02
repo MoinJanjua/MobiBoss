@@ -70,6 +70,19 @@ struct Shop {
 }
 
 
+/// A lump sum payment stamped onto the purchase that was the newest one
+/// at the moment the shop was paid. Lets the list show "we paid the shop
+/// around the time we bought this item", whether it was a half or full pay.
+struct PurchasePaymentStamp {
+    let amount: Double
+    let date: Date
+    let remainingBalance: Double
+    /// Older payments that landed on the same purchase, so the cell can hint at them.
+    let earlierPaymentsCount: Int
+
+    var isFullSettlement: Bool { remainingBalance <= 0.009 }
+}
+
 struct PurchaseItem {
     let id: String
     let itemName: String
@@ -78,6 +91,9 @@ struct PurchaseItem {
     let date: Date
     let shopName: String
     let repairJobID: String?
+    var deviceModel: String?
+    /// Filled in locally from the shop's Payments collection, not stored on the purchase doc.
+    var lastPayment: PurchasePaymentStamp? = nil
 }
 
 

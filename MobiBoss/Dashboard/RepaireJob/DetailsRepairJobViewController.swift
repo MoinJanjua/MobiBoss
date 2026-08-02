@@ -32,6 +32,8 @@ class DetailsRepairJobViewController: UIViewController {
     @IBOutlet weak var activityIndicator: NVActivityIndicatorView!
     
     var repair: RepairJob?
+    // Called when the job is edited / returned / deleted so the list refreshes.
+    var onDataChanged: (() -> Void)?
     let db = Firestore.firestore()
     var jobListener: ListenerRegistration?
     var localProducts: [LocalProduct] = []
@@ -222,7 +224,9 @@ class DetailsRepairJobViewController: UIViewController {
             
             // Pass the current repair object to the Edit screen
             editVC.jobToEdit = self.repair
-            
+            // Forward the refresh signal up to the list when the edit is saved.
+            editVC.onDataChanged = self.onDataChanged
+
             editVC.modalPresentationStyle = .fullScreen
             editVC.modalTransitionStyle = .crossDissolve
             self.present(editVC, animated: true)
@@ -256,6 +260,8 @@ class DetailsRepairJobViewController: UIViewController {
                     print("DEBUG: RepairJob update failed: \(err.localizedDescription)")
                 } else {
                     print("DEBUG: RepairJob updated successfully.")
+                    // The job changed — let the list know it should refresh.
+                    self.onDataChanged?()
                     // --- STEP 2: Update Shop Records using Collection Group ---
                     self.updateShopPurchasesViaJobID(jobId: jobId)
                     // Inside returnBtnTapped -> Confirm Return handler
@@ -395,6 +401,8 @@ class DetailsRepairJobViewController: UIViewController {
                             print("DEBUG: Batch delete failed: \(error.localizedDescription)")
                         } else {
                             print("DEBUG: Successfully deleted job, shop records, and employee earnings.")
+                            // Job removed — refresh the list when we go back.
+                            self.onDataChanged?()
                             self.dismiss(animated: true)
                         }
                     }

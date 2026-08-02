@@ -31,14 +31,20 @@ class EmployeesDetailsViewController: UIViewController, UITextFieldDelegate {
     let datePicker = UIDatePicker()
     var selectedPaymentDate = Date()
     
-    var totalEarned: Double = 0.0
-    var totalPaid: Double = 0.0
+    // Live running balance for this employee = sum of every EmployeePayments.amountPaid.
+    //   positive  -> owner has paid MORE than the employee is owed  => Advance
+    //   negative  -> owner still owes the employee                   => Balance (To Pay)
+    //   zero      -> settled / level
+    var currentBalance: Double = 0.0
 
     override func viewDidLoad() {
         super.viewDidLoad()
         setupUI()
         setupDatePicker()
         observeEmployeeDetails()
+        // For salaried staff, make sure every month's salary has been booked as
+        // "owed" before we read the balance. Safe/idempotent to call every time.
+        ensureSalaryAccruals()
         fetchEmployeeFinancials()
     }
     
@@ -87,63 +93,127 @@ class EmployeesDetailsViewController: UIViewController, UITextFieldDelegate {
     func fetchEmployeeFinancials() {
         guard let technicianId = selectedEmployee?.id else { return }
 
-        // ONLY fetch from EmployeePayments.
-        // This collection already has the +5000 (Advance) and the -250 (Earnings)
+        // ONLY fetch from EmployeePayments. This collection holds:
+        //   + cash the owner paid out          (positive amountPaid)
+        //   - money owed to the employee        (negative amountPaid: job earnings + monthly salary due)
         db.collection("EmployeePayments")
             .whereField("employeeId", isEqualTo: technicianId)
             .addSnapshotListener { [weak self] (snapshot, error) in
                 guard let self = self, let docs = snapshot?.documents else { return }
-                
-                // Summing everything directly: (5000) + (-250) + (-250) = 4500
+
+                // e.g. paid 5000, earned/owed -250 -250  ->  balance 4500 (advance)
                 let runningBalance = docs.compactMap { $0.data()["amountPaid"] as? Double }.reduce(0, +)
-                
+
+                self.currentBalance = runningBalance
                 DispatchQueue.main.async {
                     self.updateUIWithBalance(balance: runningBalance)
                 }
             }
     }
-    
+
     func updateUIWithBalance(balance: Double) {
-        if balance > 0 {
-            // The employee has extra money from you
-            self.balanceAmountlb.text = String(format: "Advance: %.0f PKR", balance)
+        // Round to whole PKR to avoid tiny floating-point residue showing as a
+        // stray "Balance: 0 PKR" when things are actually settled.
+        let rounded = (balance).rounded()
+
+        if rounded > 0 {
+            // Owner has paid the employee more than they are owed.
+            self.balanceAmountlb.text = String(format: "Advance: %.0f PKR", rounded)
             self.balanceAmountlb.textColor = .systemBlue
-        } else if balance < 0 {
-            // You still need to pay the employee for their work
-            self.balanceAmountlb.text = String(format: "To Pay: %.0f PKR", abs(balance))
+        } else if rounded < 0 {
+            // Owner still owes the employee (unpaid salary / earnings).
+            self.balanceAmountlb.text = String(format: "Balance (To Pay): %.0f PKR", abs(rounded))
             self.balanceAmountlb.textColor = .systemRed
         } else {
-            // Everything is 0
-            self.balanceAmountlb.text = "All Clear: 0 PKR"
+            self.balanceAmountlb.text = "Settled: 0 PKR"
             self.balanceAmountlb.textColor = .systemGreen
         }
     }
 
-    func updateBalanceUI() {
-        DispatchQueue.main.async {
-            guard let employee = self.selectedEmployee else { return }
-            
-            // 1. Expected Total (Profit from jobs)
-            let expectedTotal = (employee.category == "Fixed Monthly Salary") ? (Double(employee.shareValue) ?? 0.0) : self.totalEarned
-            
-            // 2. FIX: Add totalPaid because Earnings are already saved as negative in your DB
-            // If totalPaid contains -250 (earnings) and +250 (cash given), it will equal 0.
-            let balance = expectedTotal + self.totalPaid
-            
-            // 3. Update the label logic based on the new sum
-            if balance < 0 {
-                // Negative: They have earned more than you have paid them (You owe them)
-                self.balanceAmountlb.text = String(format: "Amount to Pay: %.2f PKR", abs(balance))
-                self.balanceAmountlb.textColor = .systemRed
-            } else if balance > 0 {
-                // Positive: You have paid them more than they earned (Advance)
-                self.balanceAmountlb.text = String(format: "Advance: %.2f PKR", balance)
-                self.balanceAmountlb.textColor = .systemBlue
-            } else {
-                self.balanceAmountlb.text = "Settled: 0.00 PKR"
-                self.balanceAmountlb.textColor = .systemGreen
+    // MARK: - Monthly Salary Accrual
+    // Fixed-salary employees never get per-job earning entries, so their salary
+    // must be booked as "owed" once per month (on the 1st). This creates one
+    // -salary record for every month from the join month up to the current
+    // month that doesn't already have one. Deterministic doc IDs make it safe
+    // to call on every screen load without creating duplicates.
+    func ensureSalaryAccruals() {
+        guard let employee = selectedEmployee,
+              employee.category == "Fixed Monthly Salary",
+              let ownerID = Auth.auth().currentUser?.uid else { return }
+
+        let salary = Double(employee.shareValue) ?? 0.0
+        guard salary > 0 else { return }
+
+        let calendar = Calendar.current
+        guard let startMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: employee.joinDate)),
+              let currentMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: Date())) else { return }
+
+        let keyFormatter = DateFormatter()
+        keyFormatter.dateFormat = "yyyy_MM"
+        let monthNameFormatter = DateFormatter()
+        monthNameFormatter.dateFormat = "MMMM yyyy"
+
+        // Fetch existing rows once: figure out which months are already booked
+        // and where the running balance currently stands.
+        db.collection("EmployeePayments")
+            .whereField("employeeId", isEqualTo: employee.id)
+            .getDocuments { [weak self] (snapshot, error) in
+                guard let self = self else { return }
+                let docs = snapshot?.documents ?? []
+
+                var accruedKeys = Set<String>()
+                for doc in docs {
+                    let data = doc.data()
+                    if (data["type"] as? String) == "Salary Due",
+                       let ts = data["date"] as? Timestamp {
+                        accruedKeys.insert(keyFormatter.string(from: ts.dateValue()))
+                    }
+                }
+
+                var runningBalance = docs.compactMap { $0.data()["amountPaid"] as? Double }.reduce(0, +)
+
+                let batch = self.db.batch()
+                var didAdd = false
+                var cursor = startMonth
+
+                while cursor <= currentMonth {
+                    let key = keyFormatter.string(from: cursor)
+                    if !accruedKeys.contains(key) {
+                        let before = runningBalance
+                        runningBalance -= salary
+
+                        let docId = "salary_\(employee.id)_\(key)"
+                        let ref = self.db.collection("EmployeePayments").document(docId)
+                        let record: [String: Any] = [
+                            "owner_id": ownerID,
+                            "employeeId": employee.id,
+                            "employeeName": employee.name,
+                            "amountPaid": -salary,               // salary becomes money owed
+                            "note": "Salary Due - \(monthNameFormatter.string(from: cursor))",
+                            "date": Timestamp(date: cursor),      // 1st of that month
+                            "type": "Salary Due",
+                            "category": employee.category,
+                            "totalOwedAtTime": before,
+                            "remainingBalance": runningBalance
+                        ]
+                        batch.setData(record, forDocument: ref)
+                        didAdd = true
+                    }
+
+                    guard let next = calendar.date(byAdding: .month, value: 1, to: cursor) else { break }
+                    cursor = next
+                }
+
+                if didAdd {
+                    batch.commit { err in
+                        if let err = err {
+                            print("Salary accrual error: \(err.localizedDescription)")
+                        }
+                        // The live listener in fetchEmployeeFinancials picks up the
+                        // new rows automatically and refreshes the balance label.
+                    }
+                }
             }
-        }
     }
     
     func observeEmployeeDetails() {
@@ -251,39 +321,40 @@ class EmployeesDetailsViewController: UIViewController, UITextFieldDelegate {
         }
         
         guard let employee = selectedEmployee else { return }
-        
-        // 1. Determine what the employee is supposed to be paid this month
-        var expectedEarnings: Double = 0.0
-        
-        if employee.category == "Fixed Monthly Salary" {
-            // Use the fixed salary from shareValue
-            expectedEarnings = Double(employee.shareValue) ?? 0.0
-        } else {
-            // Use the dynamically calculated profit from repair jobs
-            expectedEarnings = totalEarned
-        }
-        
-        // 2. Calculate current debt (Expected - what we already paid this month)
-        let currentBalance = expectedEarnings - totalPaid
-        
-        // 3. Calculate remaining balance after this specific payment
-        // If amountDouble is higher than currentBalance, this becomes negative (Advance)
-        let remainingBalance = currentBalance - amountDouble
-        
-        let employeeId = employee.id
         guard let currentOwnerId = Auth.auth().currentUser?.uid else { return }
-        let noteText = reminderTF.text ?? ""
-        let finalNote = noteText.isEmpty ? (remainingBalance < 0 ? "Salary Payment" : "Advance") : noteText
+
+        // 1. Start from the REAL running balance (sum of every EmployeePayments
+        //    row), not a re-derived guess. This keeps the history snapshot in
+        //    sync with the balance label the user sees.
+        let balanceBefore = self.currentBalance
+
+        // 2. A manual payment is cash paid OUT to the employee (positive entry).
+        //    If it exceeds what we owe, the balance goes positive => Advance.
+        let balanceAfter = balanceBefore + amountDouble
+
+        // 3. Auto-note describes the effect of this payment (user can override).
+        let noteText = reminderTF.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let autoNote: String
+        if balanceAfter.rounded() > 0 {
+            autoNote = "Advance Payment"
+        } else if balanceAfter.rounded() == 0 {
+            autoNote = "Full Settlement"
+        } else {
+            autoNote = "Partial Payment"
+        }
+        let finalNote = noteText.isEmpty ? autoNote : noteText
+
         // 4. Prepare data for Firestore
         let paymentData: [String: Any] = [
             "owner_id": currentOwnerId,
-            "employeeId": employeeId,
+            "employeeId": employee.id,
             "employeeName": employee.name,
             "amountPaid": amountDouble,
-            "totalOwedAtTime": currentBalance,
-            "remainingBalance": remainingBalance,
+            "totalOwedAtTime": balanceBefore,
+            "remainingBalance": balanceAfter,
             "category": employee.category, // To track if this was a fixed or share-based payment
-            "note":finalNote,
+            "type": "Payment",
+            "note": finalNote,
             "date": Timestamp(date: selectedPaymentDate)
         ]
 

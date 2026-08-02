@@ -43,6 +43,8 @@ class AddRepairJobViewController: UIViewController {
     var productPaymentStatus = "unpaid"
     let db = Firestore.firestore()
     var jobToEdit: RepairJob?
+    // Called after a job is successfully created/updated so the list can refresh.
+    var onDataChanged: (() -> Void)?
     var employeesList: [Employee] = []
     var availableParts: [Part] = []
     var selectedTechnicianId: String = ""
@@ -126,7 +128,7 @@ class AddRepairJobViewController: UIViewController {
             hidetititleLb(isHidden: false)
         }
         
-        else if localProducts.count == 3
+        else if localProducts.count >= 3
         {
             tVHeightConst.constant = 470
             hidetititleLb(isHidden: false)
@@ -308,6 +310,8 @@ class AddRepairJobViewController: UIViewController {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1)
             {
                 self.activityIndicator.stopAnimating()
+                // Tell the list a record was created/updated so it refreshes.
+                self.onDataChanged?()
                 self.dismiss(animated: true)
             }
         }
@@ -315,7 +319,9 @@ class AddRepairJobViewController: UIViewController {
         // This adds a purchase record directly into your ShopDetails collection
     private func updateShopDetails(product: LocalProduct, ownerID: String, jobID: String) {
         let db = Firestore.firestore()
-        
+        // Capture on the main thread; used inside the async callback below.
+        let deviceModel = deviceNameTf.text ?? ""
+
         db.collection("ShopDetails")
             .whereField("owner_id", isEqualTo: ownerID)
             .whereField("shopName", isEqualTo: product.shopName)
@@ -331,6 +337,7 @@ class AddRepairJobViewController: UIViewController {
                     "itemCost": product.partPrice,
                     "repairJobID": jobID,
                     "shopName": product.shopName,
+                    "deviceModel": deviceModel,
                     "status": product.status, // <--- Using individual status
                     "type": "Repair Purchase",
                     "date": Timestamp(date: Date()),
@@ -343,6 +350,9 @@ class AddRepairJobViewController: UIViewController {
     
     
     private func updateExistingPart(product: LocalProduct, originalShopName: String, ownerID: String, jobID: String) {
+        // Capture on the main thread; used inside the async callbacks below.
+        let deviceModel = deviceNameTf.text ?? ""
+
         // 1. If the shop name hasn't changed, just update the status/price
         if product.shopName == originalShopName {
             db.collection("ShopDetails").whereField("owner_id", isEqualTo: ownerID)
@@ -352,7 +362,8 @@ class AddRepairJobViewController: UIViewController {
                         shopDoc.reference.collection("Purchases").document(partID).updateData([
                             "status": product.status,
                             "itemName": product.productName,
-                            "itemCost": product.partPrice
+                            "itemCost": product.partPrice,
+                            "deviceModel": deviceModel
                         ])
                     }
                 }
@@ -371,6 +382,7 @@ class AddRepairJobViewController: UIViewController {
                            "itemCost": product.partPrice,
                            "repairJobID": jobID,
                            "shopName": product.shopName,
+                           "deviceModel": deviceModel,
                            "status": product.status,
                            "type": "Repair Purchase",
                            "date": Timestamp(date: Date()),

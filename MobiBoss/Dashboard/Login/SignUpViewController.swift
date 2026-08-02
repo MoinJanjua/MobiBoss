@@ -67,7 +67,7 @@ class SignUpViewController: UIViewController {
             } else {
                 stopAnimating(view: self.activityIndicator)
                 print("Successfully saved to Firestore!")
-                self.showAlert(title: "Success", message: "Account created. Wait for admin approval.")
+                self.showAlert(title: "Success", message: "Account created successfully! Please wait for admin approval or contact admin via WhatsApp at 03120152783.")
                 self.navigateToLogin()
             }
         }

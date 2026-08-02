@@ -34,6 +34,13 @@ class PurchaseListViewController: UIViewController {
     var snapshotListener: ListenerRegistration?
     var payments: [ShopPayment] = []
     var allTimePurchases: [PurchaseItem] = []
+
+    /// repairJobID -> deviceModel, for older purchase records saved before
+    /// the device model was stored on the purchase document itself.
+    private var deviceModelCache: [String: String] = [:]
+
+    /// purchaseID -> the lump sum payment that was made right after that purchase.
+    private var paymentStamps: [String: PurchasePaymentStamp] = [:]
     
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -64,11 +71,13 @@ class PurchaseListViewController: UIViewController {
                         status: data["status"] as? String ?? "Unpaid",
                         date: (data["date"] as? Timestamp)?.dateValue() ?? Date(),
                         shopName: self.selectedShopName ?? "Shop",
-                        repairJobID: data["repairJobID"] as? String
+                        repairJobID: data["repairJobID"] as? String,
+                        deviceModel: data["deviceModel"] as? String
                     )
                 }
                 // Recalculate labels whenever the all-time pool changes
                 self.updateTotalLabels()
+                self.rebuildPaymentStamps()
             }
     }
     
@@ -110,14 +119,54 @@ class PurchaseListViewController: UIViewController {
                     return ShopPayment(
                         id: doc.documentID,
                         amount: data["amount"] as? Double ?? 0.0,
-                        date: (data["date"] as? Timestamp)?.dateValue() ?? Date(), note: "",
+                        date: (data["date"] as? Timestamp)?.dateValue() ?? Date(),
+                        note: data["note"] as? String ?? "",
                         totalOwedAtTime: data["totalOwedAtTime"] as? Double ?? 0.0,
                         remainingBalance: data["remainingBalance"] as? Double ?? 0.0
-                        
+
                     )
                 }
                 self.updateTotalLabels()
+                self.rebuildPaymentStamps()
             }
+    }
+
+    // MARK: - Last Payment Stamps
+
+    /// Attaches every lump sum payment to the purchase that was the most recent
+    /// one when that payment was made, so the list shows where each payment landed.
+    private func rebuildPaymentStamps() {
+        var grouped: [String: [ShopPayment]] = [:]
+        let ordered = allTimePurchases.sorted(by: { $0.date < $1.date })
+
+        if let earliest = ordered.first {
+            for payment in payments {
+                // Newest purchase that already existed when the shop was paid.
+                let anchor = ordered.last(where: { $0.date <= payment.date }) ?? earliest
+                grouped[anchor.id, default: []].append(payment)
+            }
+        }
+
+        var stamps: [String: PurchasePaymentStamp] = [:]
+        for (purchaseID, group) in grouped {
+            guard let latest = group.max(by: { $0.date < $1.date }) else { continue }
+            stamps[purchaseID] = PurchasePaymentStamp(
+                amount: latest.amount,
+                date: latest.date,
+                remainingBalance: latest.remainingBalance,
+                earlierPaymentsCount: group.count - 1
+            )
+        }
+
+        paymentStamps = stamps
+        applyPaymentStamps()
+    }
+
+    private func applyPaymentStamps() {
+        for index in purchases.indices {
+            purchases[index].lastPayment = paymentStamps[purchases[index].id]
+        }
+        tableView.reloadData()
     }
     
     
@@ -227,18 +276,67 @@ class PurchaseListViewController: UIViewController {
                         status: data["status"] as? String ?? "Unpaid",
                         date: (data["date"] as? Timestamp)?.dateValue() ?? Date(),
                         shopName: self.selectedShopName ?? "Shop",
-                        repairJobID: data["repairJobID"] as? String
+                        repairJobID: data["repairJobID"] as? String,
+                        deviceModel: data["deviceModel"] as? String
                     )
                 }
-                
+
                 self.purchases.sort(by: { $0.date > $1.date })
                 self.nodataImage.isHidden = !self.purchases.isEmpty
                 self.updateTotalLabels()
-                self.tableView.reloadData()
+                self.applyPaymentStamps()
+                self.backfillDeviceModels()
             }
         }
     
     
+    // MARK: - Device Model Backfill
+
+    /// Older purchase records don't carry "deviceModel", so pull it from the
+    /// linked RepairJob and cache it per job ID.
+    private func backfillDeviceModels() {
+        let missingJobIDs = Set(purchases.compactMap { item -> String? in
+            guard (item.deviceModel ?? "").isEmpty,
+                  let jobID = item.repairJobID, !jobID.isEmpty,
+                  deviceModelCache[jobID] == nil else { return nil }
+            return jobID
+        })
+
+        guard !missingJobIDs.isEmpty else {
+            applyCachedDeviceModels()
+            return
+        }
+
+        let group = DispatchGroup()
+        for jobID in missingJobIDs {
+            group.enter()
+            db.collection("RepairJobs").document(jobID).getDocument { [weak self] (snapshot, _) in
+                defer { group.leave() }
+                guard let self = self else { return }
+                let model = snapshot?.data()?["deviceModel"] as? String ?? ""
+                self.deviceModelCache[jobID] = model
+            }
+        }
+
+        group.notify(queue: .main) { [weak self] in
+            self?.applyCachedDeviceModels()
+        }
+    }
+
+    private func applyCachedDeviceModels() {
+        var didChange = false
+        for index in purchases.indices {
+            guard (purchases[index].deviceModel ?? "").isEmpty,
+                  let jobID = purchases[index].repairJobID,
+                  let model = deviceModelCache[jobID], !model.isEmpty else { continue }
+            purchases[index].deviceModel = model
+            didChange = true
+        }
+        if didChange {
+            tableView.reloadData()
+        }
+    }
+
     // MARK: - Delete Logic
         
         func confirmDelete(at indexPath: IndexPath) {

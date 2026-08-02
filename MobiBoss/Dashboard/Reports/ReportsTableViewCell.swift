@@ -9,10 +9,12 @@ import UIKit
 
 class ReportsTableViewCell: UITableViewCell {
 
-    @IBOutlet weak var repairNamelb: UILabel!
-    @IBOutlet weak var customerName: UILabel!
+    @IBOutlet weak var devcieNmaelb: UILabel!
+    @IBOutlet weak var partNameName: UILabel!
     @IBOutlet weak var datelb: UILabel!
     @IBOutlet weak var amountlb: UILabel!
+    @IBOutlet weak var Owneramountlb: UILabel!
+    @IBOutlet weak var employeeamountlb: UILabel!
     @IBOutlet weak var bgView: UIView!
     
     override func awakeFromNib() {
