@@ -96,9 +96,12 @@ class PurchaseListViewController: UIViewController {
         let totalLumpSumPaid = payments.reduce(0) { $0 + $1.amount }
         
         // 4. Final Remaining Debt
+        // Can go negative when the owner paid MORE than was due: the extra is
+        // shown with a minus sign (e.g. "Due: PKR -500.00") as an advance/credit
+        // with the shop that later purchases will use up.
         let remainingDebt = unpaidItemsPool - totalLumpSumPaid
-        let displayDue = remainingDebt > 0 ? remainingDebt : 0.0
-        
+        let displayDue = abs(remainingDebt) < 0.005 ? 0.0 : remainingDebt
+
         // 5. Update UI
         DispatchQueue.main.async {
             let combinedPaid = directlyPaidTotal + totalLumpSumPaid
@@ -437,19 +440,10 @@ class PurchaseListViewController: UIViewController {
         // This is the true balance of the shop across all dates
         let currentDebt = unpaidItemsPool - totalLumpSumPaid
         
-        // 2. Validation
-        if currentDebt <= 0 {
-            showAlert(title: "No Debt", message: "This shop has no outstanding unpaid items to pay for.")
-            return
-        }
-        
-        if amountDouble > currentDebt {
-            showAlert(title: "Limit Exceeded",
-                      message: String(format: "The total outstanding balance is PKR %.2f. You cannot pay more than that.", currentDebt))
-            return
-        }
+        // 2. No upper limit: the owner may pay more than the due amount (or pay
+        //    when nothing is due). The extra becomes a negative balance (advance).
 
-        // 3. Calculate remaining balance
+        // 3. Calculate remaining balance (negative = advance paid to the shop)
         let remainingDebtAfterPayment = currentDebt - amountDouble
 
         // 4. Save to Firebase

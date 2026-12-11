@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="23504" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="BYZ-38-t0r">
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="23727" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="BYZ-38-t0r">
     <device id="retina6_12" orientation="portrait" appearance="light"/>
     <dependencies>
         <deployment identifier="iOS"/>
-        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="23506"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="23721"/>
         <capability name="Safe area layout guides" minToolsVersion="9.0"/>
         <capability name="System colors in document resources" minToolsVersion="11.0"/>
         <capability name="collection view cell content view" minToolsVersion="11.0"/>
@@ -19,14 +19,14 @@
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
                             <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="logo" translatesAutoresizingMaskIntoConstraints="NO" id="H3h-PW-cGT">
-                                <rect key="frame" x="121.66666666666669" y="74" width="150" height="150"/>
+                                <rect key="frame" x="121.66666666666669" y="133" width="150" height="150"/>
                                 <constraints>
                                     <constraint firstAttribute="width" constant="150" id="Kb4-0H-cWh"/>
                                     <constraint firstAttribute="height" constant="150" id="esQ-rq-NY8"/>
                                 </constraints>
                             </imageView>
                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Master Your Shop’s Success." textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="v3Z-SL-JWh">
-                                <rect key="frame" x="16" y="284" width="361" height="24"/>
+                                <rect key="frame" x="16" y="343" width="361" height="24"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="24" id="AcV-bc-874"/>
                                 </constraints>
@@ -35,14 +35,14 @@
                                 <nil key="highlightedColor"/>
                             </label>
                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" textAlignment="justified" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="4bz-rL-ix6">
-                                <rect key="frame" x="16" y="316" width="361" height="90"/>
+                                <rect key="frame" x="16" y="375" width="361" height="90"/>
                                 <string key="text">Real-time repair tracking and automated profit-sharing. Manage every accessory and calculate staff earnings with total precision. No more missed payments, no more paperwork—just your business, under control.</string>
                                 <fontDescription key="fontDescription" name="HoeflerText-Regular" family="Hoefler Text" pointSize="18"/>
                                 <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <nil key="highlightedColor"/>
                             </label>
                             <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="Eti-W3-qwR">
-                                <rect key="frame" x="101.66666666666669" y="723" width="190" height="45"/>
+                                <rect key="frame" x="101.66666666666669" y="689" width="190" height="45"/>
                                 <color key="backgroundColor" systemColor="systemYellowColor"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="45" id="H12-gY-Guf"/>
@@ -380,7 +380,7 @@
                                 </prototypes>
                             </tableView>
                             <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="y3D-Uv-7t1">
-                                <rect key="frame" x="310" y="735" width="65" height="65"/>
+                                <rect key="frame" x="310" y="701" width="65" height="65"/>
                                 <color key="backgroundColor" systemColor="systemYellowColor"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="65" id="fcV-E3-NBc"/>
@@ -396,7 +396,7 @@
                                 </connections>
                             </button>
                             <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="noData" translatesAutoresizingMaskIntoConstraints="NO" id="1i1-op-hI8">
-                                <rect key="frame" x="131.66666666666666" y="373.66666666666669" width="129.99999999999997" height="130"/>
+                                <rect key="frame" x="131.66666666666666" y="386" width="129.99999999999997" height="130"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="130" id="8oC-UG-Xe3"/>
                                     <constraint firstAttribute="width" constant="130" id="NK3-Hk-AuH"/>
@@ -731,7 +731,7 @@
                                 </connections>
                             </button>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="UrI-IG-BN6" customClass="NVActivityIndicatorView" customModule="NVActivityIndicatorView">
-                                <rect key="frame" x="159" y="401" width="75" height="75"/>
+                                <rect key="frame" x="159" y="413.66666666666669" width="75" height="75"/>
                                 <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                                 <constraints>
                                     <constraint firstAttribute="width" constant="75" id="hv8-eD-aRr"/>
@@ -832,7 +832,7 @@
                                 </connections>
                             </button>
                             <tableView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="prototypes" style="plain" separatorStyle="none" rowHeight="-1" estimatedRowHeight="-1" sectionHeaderHeight="-1" estimatedSectionHeaderHeight="-1" sectionFooterHeight="-1" estimatedSectionFooterHeight="-1" translatesAutoresizingMaskIntoConstraints="NO" id="ONN-bi-yR4">
-                                <rect key="frame" x="0.0" y="87.666666666666686" width="393" height="730.33333333333326"/>
+                                <rect key="frame" x="0.0" y="87.666666666666686" width="393" height="696.33333333333326"/>
                                 <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <prototypes>
                                     <tableViewCell clipsSubviews="YES" contentMode="scaleToFill" preservesSuperviewLayoutMargins="YES" selectionStyle="none" indentationWidth="10" reuseIdentifier="cell" rowHeight="108" id="EsN-HB-xeZ" customClass="PartListTableViewCell" customModule="MosamPOS" customModuleProvider="target">
@@ -954,7 +954,7 @@
                                 </prototypes>
                             </tableView>
                             <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="plm-CP-eSq">
-                                <rect key="frame" x="310" y="735" width="65" height="65"/>
+                                <rect key="frame" x="310" y="701" width="65" height="65"/>
                                 <color key="backgroundColor" systemColor="systemYellowColor"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="65" id="AJa-XU-InE"/>
@@ -970,7 +970,7 @@
                                 </connections>
                             </button>
                             <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="noData" translatesAutoresizingMaskIntoConstraints="NO" id="38K-i1-PaG">
-                                <rect key="frame" x="131.66666666666666" y="373.66666666666669" width="129.99999999999997" height="130"/>
+                                <rect key="frame" x="131.66666666666666" y="386" width="129.99999999999997" height="130"/>
                                 <constraints>
                                     <constraint firstAttribute="width" constant="130" id="UsX-1V-0pv"/>
                                     <constraint firstAttribute="height" constant="130" id="tKM-eI-bBh"/>
@@ -1454,7 +1454,7 @@
                                         </constraints>
                                     </view>
                                     <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="DQx-Zk-lHN" customClass="NVActivityIndicatorView" customModule="NVActivityIndicatorView">
-                                        <rect key="frame" x="159" y="311.33333333333331" width="75" height="75"/>
+                                        <rect key="frame" x="159" y="324" width="75" height="75"/>
                                         <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                                         <constraints>
                                             <constraint firstAttribute="width" constant="75" id="SMh-8s-Fei"/>
@@ -2933,7 +2933,7 @@
                                 </constraints>
                             </scrollView>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="FBg-er-PaI" customClass="NVActivityIndicatorView" customModule="NVActivityIndicatorView">
-                                <rect key="frame" x="159" y="401" width="75" height="75"/>
+                                <rect key="frame" x="159" y="413.66666666666669" width="75" height="75"/>
                                 <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                                 <constraints>
                                     <constraint firstAttribute="width" constant="75" id="OmX-Sp-PEh"/>
@@ -3021,7 +3021,7 @@
                                 </connections>
                             </button>
                             <tableView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="prototypes" style="plain" separatorStyle="none" rowHeight="-1" estimatedRowHeight="-1" sectionHeaderHeight="-1" estimatedSectionHeaderHeight="-1" sectionFooterHeight="-1" estimatedSectionFooterHeight="-1" translatesAutoresizingMaskIntoConstraints="NO" id="Xpd-Xk-0fU">
-                                <rect key="frame" x="0.0" y="250.66666666666669" width="393" height="567.33333333333326"/>
+                                <rect key="frame" x="0.0" y="250.66666666666669" width="393" height="533.33333333333326"/>
                                 <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <prototypes>
                                     <tableViewCell clipsSubviews="YES" contentMode="scaleToFill" preservesSuperviewLayoutMargins="YES" selectionStyle="none" indentationWidth="10" reuseIdentifier="cell" rowHeight="145" id="8ov-AV-6W8" customClass="RepaireJobTableViewCell" customModule="MosamPOS" customModuleProvider="target">
@@ -3163,7 +3163,7 @@
                                 </prototypes>
                             </tableView>
                             <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="UWH-wT-Bi7">
-                                <rect key="frame" x="310" y="735" width="65" height="65"/>
+                                <rect key="frame" x="310" y="701" width="65" height="65"/>
                                 <color key="backgroundColor" systemColor="systemYellowColor"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="65" id="Ioi-Wp-g8G"/>
@@ -3179,7 +3179,7 @@
                                 </connections>
                             </button>
                             <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="noData" translatesAutoresizingMaskIntoConstraints="NO" id="dTT-Ai-gpg">
-                                <rect key="frame" x="131.66666666666666" y="373.66666666666669" width="129.99999999999997" height="130"/>
+                                <rect key="frame" x="131.66666666666666" y="386" width="129.99999999999997" height="130"/>
                                 <constraints>
                                     <constraint firstAttribute="width" constant="130" id="9ne-26-g4g"/>
                                     <constraint firstAttribute="height" constant="130" id="SWA-Rs-UtR"/>
@@ -3958,7 +3958,7 @@
                                 </constraints>
                             </scrollView>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="JaQ-sl-tHY" customClass="NVActivityIndicatorView" customModule="NVActivityIndicatorView">
-                                <rect key="frame" x="159" y="401" width="75" height="75"/>
+                                <rect key="frame" x="159" y="413.66666666666669" width="75" height="75"/>
                                 <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="75" id="VVm-JI-AB8"/>
@@ -4052,14 +4052,14 @@
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
                             <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="logo" translatesAutoresizingMaskIntoConstraints="NO" id="Ez6-EY-wJB">
-                                <rect key="frame" x="136.66666666666666" y="67" width="119.99999999999997" height="120"/>
+                                <rect key="frame" x="136.66666666666666" y="126" width="119.99999999999997" height="120"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="120" id="7BW-Ew-ZmQ"/>
                                     <constraint firstAttribute="width" constant="120" id="AVl-ig-h0N"/>
                                 </constraints>
                             </imageView>
                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="SIGN UP" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="Isr-W4-5Yc">
-                                <rect key="frame" x="16" y="203" width="361" height="24"/>
+                                <rect key="frame" x="16" y="262" width="361" height="24"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="24" id="xIb-A5-YFU"/>
                                 </constraints>
@@ -4068,7 +4068,7 @@
                                 <nil key="highlightedColor"/>
                             </label>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="KS4-ZF-ztY">
-                                <rect key="frame" x="16" y="243" width="361" height="551"/>
+                                <rect key="frame" x="16" y="302" width="361" height="458"/>
                                 <subviews>
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Username" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="dZ3-kt-Mni">
                                         <rect key="frame" x="16" y="15.999999999999998" width="90.333333333333329" height="19.333333333333329"/>
@@ -4191,7 +4191,7 @@
                                         </userDefinedRuntimeAttributes>
                                     </view>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="Vaw-Gb-MGZ">
-                                        <rect key="frame" x="85.666666666666686" y="433" width="190" height="45"/>
+                                        <rect key="frame" x="85.666666666666686" y="340" width="190" height="45"/>
                                         <color key="backgroundColor" systemColor="systemYellowColor"/>
                                         <constraints>
                                             <constraint firstAttribute="width" constant="190" id="gCi-BI-SWH"/>
@@ -4212,7 +4212,7 @@
                                         </connections>
                                     </button>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="jaU-ND-Hdw">
-                                        <rect key="frame" x="85.666666666666686" y="490" width="190" height="45"/>
+                                        <rect key="frame" x="85.666666666666686" y="397" width="190" height="45"/>
                                         <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="45" id="kWp-5X-hAs"/>
@@ -4275,7 +4275,7 @@
                                 </userDefinedRuntimeAttributes>
                             </view>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="vT5-3v-OJA" customClass="NVActivityIndicatorView" customModule="NVActivityIndicatorView">
-                                <rect key="frame" x="159" y="401" width="75" height="75"/>
+                                <rect key="frame" x="159" y="413.66666666666669" width="75" height="75"/>
                                 <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                                 <constraints>
                                     <constraint firstAttribute="width" constant="75" id="Du2-fo-3Az"/>
@@ -4320,14 +4320,14 @@
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
                             <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="logo" translatesAutoresizingMaskIntoConstraints="NO" id="lbS-RS-VMW">
-                                <rect key="frame" x="136.66666666666666" y="67" width="119.99999999999997" height="120"/>
+                                <rect key="frame" x="136.66666666666666" y="126" width="119.99999999999997" height="120"/>
                                 <constraints>
                                     <constraint firstAttribute="width" constant="120" id="Iyh-oE-faA"/>
                                     <constraint firstAttribute="height" constant="120" id="aui-Eb-5b6"/>
                                 </constraints>
                             </imageView>
                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="LOGIN" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="qmO-Gx-X85">
-                                <rect key="frame" x="16" y="205" width="361" height="24"/>
+                                <rect key="frame" x="16" y="264" width="361" height="24"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="24" id="00k-O3-YIe"/>
                                 </constraints>
@@ -4336,7 +4336,7 @@
                                 <nil key="highlightedColor"/>
                             </label>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="kiW-u5-pzN">
-                                <rect key="frame" x="16" y="253" width="361" height="381"/>
+                                <rect key="frame" x="16" y="312" width="361" height="381"/>
                                 <subviews>
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Email" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="mhO-Pb-WaF">
                                         <rect key="frame" x="15.999999999999996" y="15.999999999999998" width="51.666666666666657" height="19.333333333333329"/>
@@ -4411,7 +4411,7 @@
                                         </connections>
                                     </button>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="l8f-rE-vGn">
-                                        <rect key="frame" x="85.666666666666686" y="236.66666666666669" width="190" height="45"/>
+                                        <rect key="frame" x="85.666666666666686" y="236.66666666666663" width="190" height="45"/>
                                         <color key="backgroundColor" systemColor="systemYellowColor"/>
                                         <constraints>
                                             <constraint firstAttribute="width" constant="190" id="5Id-2x-ylT"/>
@@ -4489,7 +4489,7 @@
                                 </userDefinedRuntimeAttributes>
                             </view>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="bNN-r8-NZs" customClass="NVActivityIndicatorView" customModule="NVActivityIndicatorView">
-                                <rect key="frame" x="159" y="401" width="75" height="75"/>
+                                <rect key="frame" x="159" y="413.66666666666669" width="75" height="75"/>
                                 <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="75" id="fM9-LN-RPC"/>
@@ -4532,14 +4532,14 @@
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
                             <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="logo" translatesAutoresizingMaskIntoConstraints="NO" id="yZJ-m0-tXX">
-                                <rect key="frame" x="136.66666666666666" y="67" width="119.99999999999997" height="120"/>
+                                <rect key="frame" x="136.66666666666666" y="126" width="119.99999999999997" height="120"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="120" id="3o9-O4-R95"/>
                                     <constraint firstAttribute="width" constant="120" id="Mrv-r5-iZF"/>
                                 </constraints>
                             </imageView>
                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Forget Password" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="BaB-Bz-3kT">
-                                <rect key="frame" x="16" y="205" width="361" height="24"/>
+                                <rect key="frame" x="16" y="264" width="361" height="24"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="24" id="FhD-Oc-0b1"/>
                                 </constraints>
@@ -4548,7 +4548,7 @@
                                 <nil key="highlightedColor"/>
                             </label>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="PiT-be-wXm">
-                                <rect key="frame" x="16" y="253" width="361" height="239"/>
+                                <rect key="frame" x="16" y="312" width="361" height="239"/>
                                 <subviews>
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Email" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="Exh-b8-ScP">
                                         <rect key="frame" x="15.999999999999996" y="41" width="51.666666666666657" height="19.333333333333329"/>
@@ -4981,7 +4981,7 @@
                                 </constraints>
                             </scrollView>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="M7E-tu-9c7">
-                                <rect key="frame" x="20" y="285.66666666666669" width="353" height="280.00000000000006"/>
+                                <rect key="frame" x="20" y="298.33333333333331" width="353" height="279.99999999999994"/>
                                 <subviews>
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Pay LumSum Amount" textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="djA-Fn-jXy">
                                         <rect key="frame" x="75" y="8.0000000000000018" width="203" height="20.666666666666671"/>
@@ -4990,7 +4990,7 @@
                                         <nil key="highlightedColor"/>
                                     </label>
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Smployee" textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="tuc-sw-8hp">
-                                        <rect key="frame" x="131.33333333333334" y="41.666666666666629" width="90.333333333333343" height="20.666666666666671"/>
+                                        <rect key="frame" x="131.33333333333334" y="41.666666666666686" width="90.333333333333343" height="20.666666666666671"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="20.670000000000002" id="L75-hv-F5X"/>
                                         </constraints>
@@ -4999,7 +4999,7 @@
                                         <nil key="highlightedColor"/>
                                     </label>
                                     <textField opaque="NO" contentMode="scaleToFill" horizontalHuggingPriority="248" contentHorizontalAlignment="left" contentVerticalAlignment="center" borderStyle="roundedRect" placeholder="PKR 5000" textAlignment="center" minimumFontSize="17" translatesAutoresizingMaskIntoConstraints="NO" id="DEL-9s-SmU">
-                                        <rect key="frame" x="50" y="78.333333333333314" width="253" height="35"/>
+                                        <rect key="frame" x="50" y="78.333333333333371" width="253" height="35"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="35" id="OGv-Ec-4am"/>
                                         </constraints>
@@ -5008,7 +5008,7 @@
                                         <textInputTraits key="textInputTraits"/>
                                     </textField>
                                     <textField opaque="NO" contentMode="scaleToFill" horizontalHuggingPriority="248" contentHorizontalAlignment="left" contentVerticalAlignment="center" borderStyle="roundedRect" placeholder="Select Date" textAlignment="center" minimumFontSize="17" translatesAutoresizingMaskIntoConstraints="NO" id="gCa-FQ-Mzp">
-                                        <rect key="frame" x="50" y="121.33333333333331" width="253" height="35"/>
+                                        <rect key="frame" x="50" y="121.33333333333337" width="253" height="35"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="35" id="j84-YV-G8d"/>
                                         </constraints>
@@ -5017,7 +5017,7 @@
                                         <textInputTraits key="textInputTraits"/>
                                     </textField>
                                     <textField opaque="NO" contentMode="scaleToFill" horizontalHuggingPriority="248" contentHorizontalAlignment="left" contentVerticalAlignment="center" borderStyle="roundedRect" placeholder="Any Reminder Notes" textAlignment="center" minimumFontSize="17" translatesAutoresizingMaskIntoConstraints="NO" id="eMt-SU-xfZ">
-                                        <rect key="frame" x="50" y="164.33333333333331" width="253" height="35"/>
+                                        <rect key="frame" x="50" y="164.33333333333337" width="253" height="35"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="35" id="WaN-AW-lTz"/>
                                         </constraints>
@@ -5026,7 +5026,7 @@
                                         <textInputTraits key="textInputTraits"/>
                                     </textField>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="su3-PP-nXt">
-                                        <rect key="frame" x="126.66666666666666" y="226" width="100" height="30"/>
+                                        <rect key="frame" x="126.66666666666666" y="226.00000000000006" width="100" height="30"/>
                                         <color key="backgroundColor" systemColor="systemGreenColor"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="30" id="4Ms-pZ-Dyj"/>
@@ -5513,7 +5513,7 @@
                                 </connections>
                             </tableView>
                             <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="noData" translatesAutoresizingMaskIntoConstraints="NO" id="3lx-dT-qo6">
-                                <rect key="frame" x="131.66666666666666" y="373.66666666666669" width="129.99999999999997" height="130"/>
+                                <rect key="frame" x="131.66666666666666" y="386" width="129.99999999999997" height="130"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="130" id="8aN-hs-H7j"/>
                                     <constraint firstAttribute="width" constant="130" id="Wgc-Ne-fU3"/>
@@ -6073,31 +6073,31 @@
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
                             <tableView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="prototypes" style="plain" separatorStyle="default" rowHeight="-1" estimatedRowHeight="-1" sectionHeaderHeight="-1" estimatedSectionHeaderHeight="-1" sectionFooterHeight="-1" estimatedSectionFooterHeight="-1" translatesAutoresizingMaskIntoConstraints="NO" id="3WI-By-LdU">
-                                <rect key="frame" x="4" y="91.666666666666686" width="385" height="693.33333333333326"/>
+                                <rect key="frame" x="4" y="91.666666666666686" width="385" height="659.33333333333326"/>
                                 <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <prototypes>
                                     <tableViewCell clipsSubviews="YES" contentMode="scaleToFill" preservesSuperviewLayoutMargins="YES" selectionStyle="none" indentationWidth="10" reuseIdentifier="settingCell" id="B75-nf-fID" customClass="SideMenuTableViewCell" customModule="MosamPOS" customModuleProvider="target">
-                                        <rect key="frame" x="0.0" y="50" width="385" height="55.666667938232422"/>
+                                        <rect key="frame" x="0.0" y="50" width="385" height="57.666667938232422"/>
                                         <autoresizingMask key="autoresizingMask"/>
                                         <tableViewCellContentView key="contentView" opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="center" preservesSuperviewLayoutMargins="YES" insetsLayoutMarginsFromSafeArea="NO" tableViewCell="B75-nf-fID" id="Q2g-pA-zeB">
-                                            <rect key="frame" x="0.0" y="0.0" width="385" height="55.666667938232422"/>
+                                            <rect key="frame" x="0.0" y="0.0" width="385" height="57.666667938232422"/>
                                             <autoresizingMask key="autoresizingMask"/>
                                             <subviews>
                                                 <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="3d" translatesAutoresizingMaskIntoConstraints="NO" id="pal-wL-wc7">
-                                                    <rect key="frame" x="12" y="10.333333333333336" width="35" height="35"/>
+                                                    <rect key="frame" x="12" y="11.333333333333336" width="35" height="35"/>
                                                     <constraints>
                                                         <constraint firstAttribute="height" constant="35" id="1ca-Rn-iu0"/>
                                                         <constraint firstAttribute="width" constant="35" id="hwX-OS-c3e"/>
                                                     </constraints>
                                                 </imageView>
                                                 <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Label" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="FPh-ZG-dJz">
-                                                    <rect key="frame" x="62" y="16.666666666666664" width="44.666666666666657" height="22.666666666666664"/>
+                                                    <rect key="frame" x="62" y="17.666666666666664" width="44.666666666666657" height="22.666666666666664"/>
                                                     <fontDescription key="fontDescription" name="Optima-Bold" family="Optima" pointSize="19"/>
                                                     <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                                     <nil key="highlightedColor"/>
                                                 </label>
                                                 <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="chevron.right" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="dsv-5b-35a">
-                                                    <rect key="frame" x="355" y="20" width="20" height="16.333333333333329"/>
+                                                    <rect key="frame" x="355" y="21" width="20" height="16.333333333333329"/>
                                                     <color key="tintColor" systemColor="systemGray5Color"/>
                                                     <constraints>
                                                         <constraint firstAttribute="height" constant="20" id="eR8-xN-QHe"/>
@@ -6148,7 +6148,7 @@
                                 </connections>
                             </button>
                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Label" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="oRk-4N-UF7">
-                                <rect key="frame" x="172.66666666666666" y="793" width="47.666666666666657" height="17"/>
+                                <rect key="frame" x="172.66666666666666" y="759" width="47.666666666666657" height="17"/>
                                 <fontDescription key="fontDescription" name="Rockwell-Regular" family="Rockwell" pointSize="17"/>
                                 <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <nil key="highlightedColor"/>
@@ -6212,7 +6212,7 @@
                                 </connections>
                             </button>
                             <textView clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" showsHorizontalScrollIndicator="NO" showsVerticalScrollIndicator="NO" editable="NO" textAlignment="center" translatesAutoresizingMaskIntoConstraints="NO" id="KsD-xz-O9g">
-                                <rect key="frame" x="8" y="286.66666666666669" width="377" height="535.33333333333326"/>
+                                <rect key="frame" x="8" y="286.66666666666674" width="377" height="501.33333333333326"/>
                                 <color key="backgroundColor" white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <string key="text"> MosamPOS is a comprehensive management solution designed specifically for repair shops, accessory stores, and service centers. The app provides real-time tracking of all repair jobs, allowing you to monitor each device or accessory from intake to completion. With automated profit-sharing, you can calculate staff earnings accurately, eliminating errors and ensuring fair distribution of payments.
 
@@ -6330,7 +6330,7 @@ Whether you run a small repair shop or a larger service center,  MosamPOS provid
                                 </connections>
                             </button>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="Mlh-MB-NHy">
-                                <rect key="frame" x="8" y="87.666666666666686" width="377" height="722.33333333333326"/>
+                                <rect key="frame" x="8" y="87.666666666666686" width="377" height="688.33333333333326"/>
                                 <subviews>
                                     <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="customer-review" translatesAutoresizingMaskIntoConstraints="NO" id="hXq-ai-I2p">
                                         <rect key="frame" x="124.66666666666666" y="8" width="128" height="128"/>
@@ -6359,7 +6359,7 @@ Whether you run a small repair shop or a larger service center,  MosamPOS provid
                                         <nil key="highlightedColor"/>
                                     </label>
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Write your feedback" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="Uzi-Es-PGw">
-                                        <rect key="frame" x="9" y="482.33333333333331" width="162.66666666666666" height="20"/>
+                                        <rect key="frame" x="9" y="448.33333333333331" width="162.66666666666666" height="20"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="20" id="Isk-UH-xey"/>
                                         </constraints>
@@ -6368,7 +6368,7 @@ Whether you run a small repair shop or a larger service center,  MosamPOS provid
                                         <nil key="highlightedColor"/>
                                     </label>
                                     <textView clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" textAlignment="natural" translatesAutoresizingMaskIntoConstraints="NO" id="CSr-Tl-gys">
-                                        <rect key="frame" x="9" y="501.33333333333326" width="359" height="148"/>
+                                        <rect key="frame" x="9" y="467.33333333333326" width="359" height="148"/>
                                         <color key="backgroundColor" white="0.33333333333333331" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="148" id="EO8-Li-Njf"/>
@@ -6378,7 +6378,7 @@ Whether you run a small repair shop or a larger service center,  MosamPOS provid
                                         <textInputTraits key="textInputTraits" autocapitalizationType="sentences"/>
                                     </textView>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="C5z-Bz-NKJ">
-                                        <rect key="frame" x="12" y="665.33333333333337" width="353" height="45"/>
+                                        <rect key="frame" x="12" y="631.33333333333337" width="353" height="45"/>
                                         <color key="backgroundColor" systemColor="systemYellowColor"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="45" id="AL4-3m-63h"/>
@@ -6635,7 +6635,7 @@ Whether you run a small repair shop or a larger service center,  MosamPOS provid
                                 </connections>
                             </button>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="KmD-yT-zuX" customClass="NVActivityIndicatorView" customModule="NVActivityIndicatorView">
-                                <rect key="frame" x="159" y="401" width="75" height="75"/>
+                                <rect key="frame" x="159" y="413.66666666666669" width="75" height="75"/>
                                 <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                                 <constraints>
                                     <constraint firstAttribute="width" constant="75" id="1oi-hs-SS2"/>
@@ -6778,7 +6778,7 @@ Whether you run a small repair shop or a larger service center,  MosamPOS provid
                                 </connections>
                             </button>
                             <tableView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="prototypes" style="plain" separatorStyle="none" rowHeight="-1" estimatedRowHeight="-1" sectionHeaderHeight="-1" estimatedSectionHeaderHeight="-1" sectionFooterHeight="-1" estimatedSectionFooterHeight="-1" translatesAutoresizingMaskIntoConstraints="NO" id="kOt-sx-k0A">
-                                <rect key="frame" x="0.0" y="87.666666666666686" width="393" height="730.33333333333326"/>
+                                <rect key="frame" x="0.0" y="87.666666666666686" width="393" height="696.33333333333326"/>
                                 <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <prototypes>
                                     <tableViewCell clipsSubviews="YES" contentMode="scaleToFill" preservesSuperviewLayoutMargins="YES" selectionStyle="none" indentationWidth="10" reuseIdentifier="cell" rowHeight="92" id="Vqn-C0-ZWD" customClass="ShopTableViewCell" customModule="MosamPOS" customModuleProvider="target">
@@ -6897,7 +6897,7 @@ Whether you run a small repair shop or a larger service center,  MosamPOS provid
                                 </prototypes>
                             </tableView>
                             <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="UqP-cr-nQu">
-                                <rect key="frame" x="310" y="735" width="65" height="65"/>
+                                <rect key="frame" x="310" y="701" width="65" height="65"/>
                                 <color key="backgroundColor" systemColor="systemYellowColor"/>
                                 <constraints>
                                     <constraint firstAttribute="width" constant="65" id="6Yk-35-ABt"/>
@@ -6913,7 +6913,7 @@ Whether you run a small repair shop or a larger service center,  MosamPOS provid
                                 </connections>
                             </button>
                             <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="noData" translatesAutoresizingMaskIntoConstraints="NO" id="qHU-iv-8WB">
-                                <rect key="frame" x="131.66666666666666" y="373.66666666666669" width="129.99999999999997" height="130"/>
+                                <rect key="frame" x="131.66666666666666" y="386" width="129.99999999999997" height="130"/>
                                 <constraints>
                                     <constraint firstAttribute="width" constant="130" id="BKO-Uf-79B"/>
                                     <constraint firstAttribute="height" constant="130" id="LeR-Kq-amc"/>
@@ -7133,7 +7133,7 @@ Whether you run a small repair shop or a larger service center,  MosamPOS provid
                                 </connections>
                             </tableView>
                             <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="noData" translatesAutoresizingMaskIntoConstraints="NO" id="JPX-EF-G0q">
-                                <rect key="frame" x="131.66666666666666" y="373.66666666666669" width="129.99999999999997" height="130"/>
+                                <rect key="frame" x="131.66666666666666" y="386" width="129.99999999999997" height="130"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="130" id="lBn-Gd-V0I"/>
                                     <constraint firstAttribute="width" constant="130" id="pYu-d2-4Rf"/>
@@ -7258,7 +7258,7 @@ Whether you run a small repair shop or a larger service center,  MosamPOS provid
                                         <nil key="highlightedColor"/>
                                     </label>
                                     <textField opaque="NO" contentMode="scaleToFill" horizontalHuggingPriority="248" contentHorizontalAlignment="left" contentVerticalAlignment="center" borderStyle="roundedRect" placeholder="PKR 5000" textAlignment="center" minimumFontSize="17" translatesAutoresizingMaskIntoConstraints="NO" id="ff0-5P-zBp">
-                                        <rect key="frame" x="80" y="58.666666666666629" width="209" height="35"/>
+                                        <rect key="frame" x="80" y="58.666666666666686" width="209" height="35"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="35" id="Wfd-nh-DVQ"/>
                                         </constraints>
@@ -7267,7 +7267,7 @@ Whether you run a small repair shop or a larger service center,  MosamPOS provid
                                         <textInputTraits key="textInputTraits"/>
                                     </textField>
                                     <textField opaque="NO" contentMode="scaleToFill" horizontalHuggingPriority="248" contentHorizontalAlignment="left" contentVerticalAlignment="center" borderStyle="roundedRect" placeholder="Any Reminder Notes" textAlignment="center" minimumFontSize="17" translatesAutoresizingMaskIntoConstraints="NO" id="oBI-DQ-7Ms">
-                                        <rect key="frame" x="80" y="101.66666666666663" width="209" height="35"/>
+                                        <rect key="frame" x="80" y="101.66666666666669" width="209" height="35"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="35" id="mNa-bk-iHe"/>
                                         </constraints>
@@ -7398,7 +7398,7 @@ Whether you run a small repair shop or a larger service center,  MosamPOS provid
                                 </userDefinedRuntimeAttributes>
                             </view>
                             <button opaque="NO" contentMode="scaleAspectFit" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="2j5-wd-TqU">
-                                <rect key="frame" x="275" y="765" width="100" height="35"/>
+                                <rect key="frame" x="275" y="731" width="100" height="35"/>
                                 <color key="backgroundColor" systemColor="systemYellowColor"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="35" id="1oN-zt-jL0"/>
@@ -7498,7 +7498,7 @@ Whether you run a small repair shop or a larger service center,  MosamPOS provid
                                 <nil key="highlightedColor"/>
                             </label>
                             <tableView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="prototypes" style="plain" separatorStyle="none" rowHeight="-1" estimatedRowHeight="-1" sectionHeaderHeight="-1" estimatedSectionHeaderHeight="-1" sectionFooterHeight="-1" estimatedSectionFooterHeight="-1" translatesAutoresizingMaskIntoConstraints="NO" id="2tv-j9-Mju">
-                                <rect key="frame" x="0.0" y="164" width="393" height="654"/>
+                                <rect key="frame" x="0.0" y="164" width="393" height="620"/>
                                 <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <prototypes>
                                     <tableViewCell clipsSubviews="YES" contentMode="scaleToFill" preservesSuperviewLayoutMargins="YES" selectionStyle="none" indentationWidth="10" reuseIdentifier="cell" rowHeight="133" id="a0m-c4-kNZ" customClass="LumSumHistoryTableViewCell" customModule="MosamPOS" customModuleProvider="target">
@@ -7832,7 +7832,7 @@ Whether you run a small repair shop or a larger service center,  MosamPOS provid
                                 </connections>
                             </button>
                             <tableView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="prototypes" style="plain" separatorStyle="none" rowHeight="-1" estimatedRowHeight="-1" sectionHeaderHeight="-1" estimatedSectionHeaderHeight="-1" sectionFooterHeight="-1" estimatedSectionFooterHeight="-1" translatesAutoresizingMaskIntoConstraints="NO" id="FgH-Sx-3Ll">
-                                <rect key="frame" x="4" y="147.66666666666669" width="393" height="666.33333333333326"/>
+                                <rect key="frame" x="4" y="147.66666666666669" width="393" height="632.33333333333326"/>
                                 <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <prototypes>
                                     <tableViewCell clipsSubviews="YES" contentMode="scaleToFill" preservesSuperviewLayoutMargins="YES" selectionStyle="none" indentationWidth="10" reuseIdentifier="cell" rowHeight="133" id="vFA-FT-e4B" customClass="LumSumHistoryTableViewCell" customModule="MosamPOS" customModuleProvider="target">
@@ -8000,6 +8000,7 @@ Whether you run a small repair shop or a larger service center,  MosamPOS provid
                                         <connections>
                                             <outlet property="amountlb" destination="CyD-Kc-VKe" id="R1a-5s-1eu"/>
                                             <outlet property="balanceAmountlb" destination="YX7-kT-OyN" id="qga-Uo-5mn"/>
+                                            <outlet property="bgview" destination="PZN-yM-bHN" id="vPo-dd-oay"/>
                                             <outlet property="commentslb" destination="sUl-Zs-Qst" id="sD8-OE-vf7"/>
                                             <outlet property="datelb" destination="3py-u5-cad" id="DPD-sz-qxN"/>
                                             <outlet property="ownAmountAtTimelb" destination="mJw-Ve-lFW" id="G5S-dT-Gh1"/>
@@ -8211,7 +8212,7 @@ Whether you run a small repair shop or a larger service center,  MosamPOS provid
                                 <nil key="highlightedColor"/>
                             </label>
                             <tableView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="prototypes" style="plain" separatorStyle="none" rowHeight="-1" estimatedRowHeight="-1" sectionHeaderHeight="-1" estimatedSectionHeaderHeight="-1" sectionFooterHeight="-1" estimatedSectionFooterHeight="-1" translatesAutoresizingMaskIntoConstraints="NO" id="F5d-Mc-a9x">
-                                <rect key="frame" x="8" y="168" width="377" height="563"/>
+                                <rect key="frame" x="8" y="168" width="377" height="529"/>
                                 <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <prototypes>
                                     <tableViewCell clipsSubviews="YES" contentMode="scaleToFill" preservesSuperviewLayoutMargins="YES" selectionStyle="none" indentationWidth="10" reuseIdentifier="cell" rowHeight="145" id="udS-ye-YMa" customClass="CustomRangeTableViewCell" customModule="MosamPOS" customModuleProvider="target">
@@ -8353,7 +8354,7 @@ Whether you run a small repair shop or a larger service center,  MosamPOS provid
                                 </prototypes>
                             </tableView>
                             <button opaque="NO" contentMode="scaleAspectFit" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="tvK-le-vYS">
-                                <rect key="frame" x="50" y="746" width="293" height="40"/>
+                                <rect key="frame" x="50" y="712" width="293" height="40"/>
                                 <color key="backgroundColor" systemColor="systemYellowColor"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="40" id="o0F-4c-B0U"/>
@@ -8374,7 +8375,7 @@ Whether you run a small repair shop or a larger service center,  MosamPOS provid
                                 </connections>
                             </button>
                             <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="noData" translatesAutoresizingMaskIntoConstraints="NO" id="l5R-zr-jMQ">
-                                <rect key="frame" x="131.66666666666666" y="373.66666666666669" width="129.99999999999997" height="130"/>
+                                <rect key="frame" x="131.66666666666666" y="386" width="129.99999999999997" height="130"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="130" id="9dq-51-jPW"/>
                                     <constraint firstAttribute="width" constant="130" id="cXm-ch-kAf"/>

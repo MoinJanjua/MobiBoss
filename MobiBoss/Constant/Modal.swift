@@ -124,4 +124,11 @@ struct EmployeePayment {
     let employeeId: String
     let totalOwedAtTime: Double  // NEW
     let remainingBalance: Double // NEW
+    var type: String = ""        // "Payment", "Salary Due", "Earnings", ...
+
+    /// True when this record is cash the owner actually paid to the employee (pay or advance).
+    var isCashPaid: Bool {
+        if type.isEmpty { return amount > 0 } // older records saved without a type
+        return type == "Payment"
+    }
 }

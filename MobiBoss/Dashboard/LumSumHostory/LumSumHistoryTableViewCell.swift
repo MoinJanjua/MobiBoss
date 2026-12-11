@@ -14,6 +14,7 @@ class LumSumHistoryTableViewCell: UITableViewCell {
     @IBOutlet weak var commentslb: UILabel!
     @IBOutlet weak var ownAmountAtTimelb: UILabel!
     @IBOutlet weak var balanceAmountlb: UILabel!
+    @IBOutlet weak var bgview: UIView!
     
     
     override func awakeFromNib() {

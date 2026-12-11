@@ -48,6 +48,9 @@ class AddRepairJobViewController: UIViewController {
     var employeesList: [Employee] = []
     var availableParts: [Part] = []
     var selectedTechnicianId: String = ""
+    // Prevents a double tap / slow network from saving the job twice
+    // (which used to create duplicate earning rows in Employee History).
+    private var isSavingJob = false
     
     // MARK: - Lifecycle
     override func viewDidLoad() {
@@ -208,7 +211,10 @@ class AddRepairJobViewController: UIViewController {
                   let technician = EmployeeDropDown.text, !technician.isEmpty else {
                 return
             }
-            
+            guard !isSavingJob else { return }
+            isSavingJob = true
+            (sender as? UIButton)?.isEnabled = false
+
             self.activityIndicator.startAnimating()
             
             // 1. Inputs & Logic
@@ -267,7 +273,7 @@ class AddRepairJobViewController: UIViewController {
                 let originalShopName = jobToEdit?.shopName ?? "" // Keep track of the old shop
                 
                 db.collection("RepairJobs").document(jobID).setData(jobData, merge: true)
-                self.syncEmployeeEarningsRecord(jobID: jobID, technicianId: self.selectedTechnicianId, technicianName: technician, amount: employeeEarnings, date: self.datePicker.date)
+                self.syncEmployeeEarningsRecord(jobID: jobID, technicianId: self.selectedTechnicianId, technicianName: technician, amount: employeeEarnings, date: self.datePicker.date, previousTechnicianId: jobToEdit?.technicianId)
                 
                 for product in localProducts {
                     if product.id == nil {
@@ -711,25 +717,66 @@ extension AddRepairJobViewController:UITableViewDelegate, UITableViewDataSource 
 extension AddRepairJobViewController
 {
     
-    private func syncEmployeeEarningsRecord(jobID: String, technicianId: String, technicianName: String, amount: Double, date: Date, isDeletion: Bool = false) {
-        guard technicianId != "OWNER",
-              EmployeshareTypeTF.text != "Fixed Monthly Salary",
-              let ownerID = Auth.auth().currentUser?.uid else { return }
+    private func syncEmployeeEarningsRecord(jobID: String, technicianId: String, technicianName: String, amount: Double, date: Date, isDeletion: Bool = false, previousTechnicianId: String? = nil) {
+        guard let ownerID = Auth.auth().currentUser?.uid else { return }
+
+        // Only credit the employee once the labour cost has actually been paid.
+        let shouldAddEarnings = technicianId != "OWNER"
+            && EmployeshareTypeTF.text != "Fixed Monthly Salary"
+            && labourPaymentStatus == "paid"
+        let willAdd = !isDeletion && amount != 0 && shouldAddEarnings
+        let deviceName = self.deviceNameTf.text ?? "Device"
+
+        // Only the job's current technician and (on edit) its previous technician
+        // may have their earning for this job replaced. Rows of any other employee
+        // that happen to carry this jobID are left untouched.
+        var affectedEmployees: Set<String> = [technicianId]
+        if let prev = previousTechnicianId, !prev.isEmpty { affectedEmployees.insert(prev) }
 
         let earningsRef = db.collection("EmployeePayments")
-        
-        // 1. Remove any old records for this specific job to avoid duplicates on update
+
+        // 1. Remove the old record(s) for this job to avoid duplicates on update
+        //    (also clears the earning if labour went back to unpaid or the technician changed)
         earningsRef.whereField("repairJobID", isEqualTo: jobID).getDocuments { (snapshot, error) in
+            let oldDocs = (snapshot?.documents ?? []).filter {
+                affectedEmployees.contains($0.data()["employeeId"] as? String ?? "")
+            }
+
+            // Old earning per employee, so we can tell the user what changed.
+            var removedByEmployee: [String: (name: String, amount: Double)] = [:]
+            for doc in oldDocs {
+                let data = doc.data()
+                let empId = data["employeeId"] as? String ?? ""
+                let name = data["employeeName"] as? String ?? ""
+                let amt = data["amountPaid"] as? Double ?? 0
+                let prev = removedByEmployee[empId]?.amount ?? 0
+                removedByEmployee[empId] = (name, prev + amt)
+            }
+
             let group = DispatchGroup()
-            snapshot?.documents.forEach { doc in
+            oldDocs.forEach { doc in
                 group.enter()
                 doc.reference.delete { _ in group.leave() }
             }
-            
-            group.notify(queue: .main) {
-                if isDeletion || amount == 0 { return }
 
-                // 2. Fetch ALL previous payments/earnings for this employee to calculate the running balance
+            group.notify(queue: .main) {
+                // 2. Leave a visible, zero-amount note in history whenever an earning
+                //    was removed or its amount changed, so balance changes are traceable.
+                for (empId, removed) in removedByEmployee {
+                    let newAmountForEmp = (willAdd && empId == technicianId) ? -amount : 0
+                    if abs(removed.amount - newAmountForEmp) < 0.009 { continue } // nothing changed
+                    self.addEarningAdjustmentNote(ownerID: ownerID,
+                                                  employeeId: empId,
+                                                  employeeName: removed.name,
+                                                  jobID: jobID,
+                                                  deviceName: deviceName,
+                                                  oldAmount: removed.amount,
+                                                  newAmount: newAmountForEmp)
+                }
+
+                if !willAdd { return }
+
+                // 3. Fetch ALL previous payments/earnings for this employee to calculate the running balance
                 earningsRef.whereField("employeeId", isEqualTo: technicianId)
                     .whereField("owner_id", isEqualTo: ownerID)
                     .order(by: "date", descending: false) // Get them in chronological order
@@ -751,7 +798,7 @@ extension AddRepairJobViewController
                             "employeeName": technicianName,
                             "amountPaid": -amount, // The 'payment' is the work done (reduces what owner owes)
                             "repairJobID": jobID,
-                            "note": "Earned from Job: \(self.deviceNameTf.text ?? "Device")",
+                            "note": "Earned from Job: \(deviceName)",
                             "date": Timestamp(date: date),
                             "type": "Earnings",
                             "totalOwedAtTime": amountOwedBeforeThisJob, // This is your "PKR 500" in the screenshot
@@ -761,6 +808,41 @@ extension AddRepairJobViewController
                         earningsRef.addDocument(data: newRecord)
                     }
             }
+        }
+    }
+
+    /// Writes an information-only row (amountPaid = 0, so the balance is not affected)
+    /// explaining that a job's earning was removed or changed by a job update.
+    /// It deliberately has no `repairJobID`, so later job saves never delete it.
+    private func addEarningAdjustmentNote(ownerID: String, employeeId: String, employeeName: String,
+                                          jobID: String, deviceName: String,
+                                          oldAmount: Double, newAmount: Double) {
+        let fmt: (Double) -> String = { String(format: "%.0f", abs($0)) }
+        // Negative amountPaid = earned, positive = charged to the employee (loss share).
+        let describe: (Double) -> String = { $0 > 0 ? "charge PKR \(fmt($0))" : "earning PKR \(fmt($0))" }
+        let note: String
+        if abs(newAmount) < 0.009 {
+            note = "Job updated (\(deviceName)): \(describe(oldAmount)) removed"
+        } else {
+            note = "Job updated (\(deviceName)): \(describe(oldAmount)) changed to \(describe(newAmount))"
+        }
+
+        let earningsRef = db.collection("EmployeePayments")
+        earningsRef.whereField("employeeId", isEqualTo: employeeId).getDocuments { snapshot, _ in
+            let balance = snapshot?.documents.compactMap { $0.data()["amountPaid"] as? Double }.reduce(0, +) ?? 0
+            let record: [String: Any] = [
+                "owner_id": ownerID,
+                "employeeId": employeeId,
+                "employeeName": employeeName,
+                "amountPaid": 0.0,
+                "adjustedJobID": jobID,
+                "note": note,
+                "date": Timestamp(date: Date()),
+                "type": "Adjustment",
+                "totalOwedAtTime": balance,
+                "remainingBalance": balance
+            ]
+            earningsRef.addDocument(data: record)
         }
     }
 }

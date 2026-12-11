@@ -50,10 +50,13 @@ class EmployeesHistoryViewController: UIViewController {
         let endDay = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: toDatePicker.date))!
         let endTimestamp = Timestamp(date: endDay)
 
+        // Load ALL of this employee's rows (not only the selected range): the
+        // "Amount Owed" / "Balance" of every row is recalculated from the full
+        // history in date order, so it always matches the previous row even if
+        // a job was edited, deleted or entered with an older date later on.
+        // Stored snapshot values are no longer used for display; no data is changed.
         snapshotListener = db.collection("EmployeePayments")
             .whereField("employeeId", isEqualTo: empId)
-            .whereField("date", isGreaterThanOrEqualTo: startTimestamp)
-            .whereField("date", isLessThan: endTimestamp)
             .addSnapshotListener { [weak self] (snapshot, error) in
                 guard let self = self else { return }
                 
@@ -62,20 +65,34 @@ class EmployeesHistoryViewController: UIViewController {
                     return
                 }
                 
-                self.payments = snapshot?.documents.compactMap { doc -> EmployeePayment? in
+                // Raw rows, oldest first. Same-time rows are ordered by document id
+                // so the order (and the numbers) are stable between reloads.
+                let raw = (snapshot?.documents ?? []).map { doc -> (id: String, data: [String: Any], date: Date) in
                     let data = doc.data()
-                    let id = doc.documentID
-                    let amount = data["amountPaid"] as? Double ?? 0.0
                     let date = (data["date"] as? Timestamp)?.dateValue() ?? Date()
-                    let note = data["note"] as? String ?? ""
-                    let eId = data["employeeId"] as? String ?? ""
-                    let totalOwedAtTime = data["totalOwedAtTime"] as? Double ?? 0.0
-                    let remainingBalance = data["remainingBalance"] as? Double ?? 0.0
-                    
-                    return EmployeePayment(id: id, amount: amount, date: date, note: note, employeeId: eId,totalOwedAtTime: totalOwedAtTime,remainingBalance: remainingBalance)
-                } ?? []
-                
-                self.payments.sort { $0.date > $1.date } // Most recent first
+                    return (doc.documentID, data, date)
+                }.sorted { ($0.date, $0.id) < ($1.date, $1.id) }
+
+                var running = 0.0
+                var all: [EmployeePayment] = []
+                for row in raw {
+                    let amount = row.data["amountPaid"] as? Double ?? 0.0
+                    let before = running
+                    running += amount
+                    all.append(EmployeePayment(id: row.id,
+                                               amount: amount,
+                                               date: row.date,
+                                               note: row.data["note"] as? String ?? "",
+                                               employeeId: row.data["employeeId"] as? String ?? "",
+                                               totalOwedAtTime: before,
+                                               remainingBalance: running,
+                                               type: row.data["type"] as? String ?? ""))
+                }
+
+                // Apply the selected date range, most recent first.
+                self.payments = all
+                    .filter { $0.date >= startTimestamp.dateValue() && $0.date < endTimestamp.dateValue() }
+                    .reversed()
                 
                 DispatchQueue.main.async {
                     self.tv.reloadData()
@@ -293,6 +310,15 @@ extension EmployeesHistoryViewController: UITableViewDelegate, UITableViewDataSo
         cell.ownAmountAtTimelb.text = balanceText(prefix: "", value: payment.totalOwedAtTime)
         // Balance AFTER this transaction.
         cell.balanceAmountlb.text = balanceText(prefix: "", value: payment.remainingBalance)
+
+        // Highlight the whole cell on the days the owner actually paid the employee
+        // (salary payment or advance), so they stand out while scrolling.
+        // Always set both branches because cells are reused.
+        let bgcolour = UIColor(red: 67.0/255, green: 67.0/255, blue: 67.0/255, alpha: 1.0)
+        let paidHighlight = UIColor.systemGreen.withAlphaComponent(0.5)
+        let bgColor: UIColor = payment.isCashPaid ? paidHighlight : bgcolour
+        cell.bgview.backgroundColor = bgColor
+        //cell.contentView.backgroundColor = bgColor
 
         return cell
     }
